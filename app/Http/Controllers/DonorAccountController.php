@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\DonorLoginLink;
 use App\Models\Donation;
+use App\Models\Order;
 use App\Services\CrmDonations;
 use App\Services\PayPal;
 use Illuminate\Http\RedirectResponse;
@@ -51,7 +52,7 @@ class DonorAccountController extends Controller
         if (! RateLimiter::tooManyAttempts($key, 3)) {
             RateLimiter::hit($key, 3600);
 
-            if ($this->mine($email)->exists()) {
+            if ($this->mine($email)->exists() || $this->myOrders($email)->exists()) {
                 $token = Str::random(48);
                 Cache::put('donor-login:'.hash('sha256', $token), $email, now()->addMinutes(self::MINUTES));
 
@@ -103,10 +104,11 @@ class DonorAccountController extends Controller
 
         return view('account.index', [
             'email' => $email,
-            'name' => trim((string) optional($donations->first())->first_name),
+            'name' => trim((string) (optional($donations->first())->first_name ?: '')),
             'active' => $active,
             'ended' => $regular->reject(fn ($d) => $d->status === 'active'),
             'others' => $others,
+            'orders' => $this->myOrders($email)->latest('id')->get(),
         ]);
     }
 
@@ -154,6 +156,12 @@ class DonorAccountController extends Controller
     private function mine(string $email)
     {
         return Donation::where('region', region('code'))->whereRaw('LOWER(email) = ?', [$email]);
+    }
+
+    /** This customer's shop orders on this site (matched by email, case-insensitive). */
+    private function myOrders(string $email)
+    {
+        return Order::where('region', region('code'))->whereRaw('LOWER(email) = ?', [$email]);
     }
 
     private function email(Request $request): ?string

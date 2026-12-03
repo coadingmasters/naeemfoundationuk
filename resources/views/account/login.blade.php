@@ -9,7 +9,7 @@
             <div class="mx-auto max-w-md">
                 <h1 class="text-center text-3xl font-extrabold text-navy-dark">My <span class="text-brand">Account</span></h1>
                 <p class="mt-3 text-center text-sm text-gray-600">
-                    See your donations and stop a regular gift at any time. Enter the email you used when you donated and we will send you a sign-in link. No password needed.
+                    See your donations and shop orders, and stop a regular gift at any time. Enter the email you used when you donated or ordered and we will send you a sign-in link. No password needed.
                 </p>
 
                 <div class="mt-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-xl shadow-navy/5 sm:p-8">
