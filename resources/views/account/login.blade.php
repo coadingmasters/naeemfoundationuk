@@ -15,7 +15,7 @@
                 <div class="mt-8 rounded-2xl border border-gray-100 bg-white p-6 shadow-xl shadow-navy/5 sm:p-8">
                     @if (session('sent'))
                         <div class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">
-                            <strong>Please check your email.</strong> If we found donations for that address, we have sent a sign-in link. It works once and lasts {{ 30 }} minutes. Check your junk folder too.
+                            <strong>We have emailed a sign-in link to {{ session('sent') }}.</strong> It usually arrives within a minute. It works once and lasts 30 minutes. If you cannot see it, check your junk folder.
                         </div>
                     @endif
 

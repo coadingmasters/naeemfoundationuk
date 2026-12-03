@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Mail\DonorLoginLink;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 /**
@@ -18,6 +20,24 @@ class DonorAccountTest extends TestCase
             ->assertSee('Email me a sign-in link');
 
         $this->get('/')->assertSee(route('account.login'), false);
+    }
+
+    public function test_any_valid_email_gets_a_sign_in_link(): void
+    {
+        Mail::fake();
+
+        $this->post(route('account.send'), ['email' => 'Brand.New@Example.com'])
+            ->assertSessionHas('sent', 'brand.new@example.com');
+
+        Mail::assertSent(DonorLoginLink::class, fn ($m) => $m->hasTo('brand.new@example.com'));
+    }
+
+    public function test_a_bad_email_is_rejected(): void
+    {
+        Mail::fake();
+
+        $this->post(route('account.send'), ['email' => 'nope'])->assertSessionHasErrors('email');
+        Mail::assertNothingSent();
     }
 
     public function test_account_page_needs_signing_in(): void

@@ -52,20 +52,23 @@ class DonorAccountController extends Controller
         if (! RateLimiter::tooManyAttempts($key, 3)) {
             RateLimiter::hit($key, 3600);
 
-            if ($this->mine($email)->exists() || $this->myOrders($email)->exists()) {
-                $token = Str::random(48);
-                Cache::put('donor-login:'.hash('sha256', $token), $email, now()->addMinutes(self::MINUTES));
+            // Always send: someone with no gifts yet still gets in and sees an empty account,
+            // instead of waiting for an email that never comes.
+            $token = Str::random(48);
+            Cache::put('donor-login:'.hash('sha256', $token), $email, now()->addMinutes(self::MINUTES));
 
-                try {
-                    Mail::to($email)->send(new DonorLoginLink(route('account.verify', $token), self::MINUTES));
-                } catch (Throwable $e) {
-                    Log::error('Donor sign-in email failed', ['error' => $e->getMessage()]);
-                }
+            try {
+                Mail::to($email)->send(new DonorLoginLink(route('account.verify', $token), self::MINUTES));
+            } catch (Throwable $e) {
+                Log::error('Donor sign-in email failed', ['error' => $e->getMessage()]);
+
+                return back()->withInput()->withErrors(['email' => 'Sorry, we could not send the email just now. Please try again in a few minutes.']);
             }
+        } else {
+            return back()->withInput()->withErrors(['email' => 'We have already sent you several links. Please check your inbox and junk folder, or try again in an hour.']);
         }
 
-        // Same answer whether or not we found donations: never reveal who has donated.
-        return back()->with('sent', true)->withInput();
+        return back()->with('sent', $email);
     }
 
     /** The link in the email. Works once. */

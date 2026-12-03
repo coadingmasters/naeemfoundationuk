@@ -33,6 +33,14 @@
                     <div class="mt-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ session('error') }}</div>
                 @endif
 
+                @if ($active->isEmpty() && $ended->isEmpty() && $others->isEmpty() && $orders->isEmpty())
+                    <div class="mt-8 rounded-2xl border border-gray-100 bg-white p-6 text-center">
+                        <p class="font-semibold text-navy-dark">We could not find any donations or orders for {{ $email }} yet.</p>
+                        <p class="mt-1 text-sm text-gray-600">If you gave using a different email address, sign out and sign in with that one. You can also make a donation any time.</p>
+                        <a href="{{ route('donate.make') }}" class="nf-donate mt-4 inline-flex justify-center">Donate</a>
+                    </div>
+                @endif
+
                 {{-- Regular gifts that are still running --}}
                 <h2 class="mt-10 text-lg font-bold text-navy-dark">My regular gifts</h2>
                 @forelse ($active as $d)
