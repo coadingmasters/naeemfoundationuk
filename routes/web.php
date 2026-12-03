@@ -27,6 +27,7 @@ use App\Http\Controllers\CareerController;
 use App\Http\Controllers\CommunityCentreController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DonationController;
+use App\Http\Controllers\DonorAccountController;
 use App\Http\Controllers\EducationSponsorshipsController;
 use App\Http\Controllers\PayPalController;
 use App\Http\Controllers\ProductCartController;
@@ -177,6 +178,20 @@ foreach (config('giving') as $group) {
         }
     }
 }
+
+/*
+|--------------------------------------------------------------------------
+| Donor "My Account" (email sign-in link, no passwords)
+|--------------------------------------------------------------------------
+*/
+Route::prefix('my-account')->name('account.')->group(function () {
+    Route::get('login', [DonorAccountController::class, 'showLogin'])->name('login');
+    Route::post('login', [DonorAccountController::class, 'sendLink'])->middleware('throttle:6,1')->name('send');
+    Route::get('verify/{token}', [DonorAccountController::class, 'verify'])->middleware('throttle:20,1')->name('verify');
+    Route::get('/', [DonorAccountController::class, 'index'])->name('index');
+    Route::post('subscriptions/{reference}/cancel', [DonorAccountController::class, 'cancel'])->middleware('throttle:10,1')->name('cancel');
+    Route::post('logout', [DonorAccountController::class, 'logout'])->name('logout');
+});
 
 /*
 |--------------------------------------------------------------------------

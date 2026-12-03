@@ -109,6 +109,13 @@
                     <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 4-8 5-8-5V6l8 5 8-5v2Z"/></svg>
                     {{ config('contact.email') }}
                 </a>
+                @if (region('donor_account', false))
+                    <span class="nf-topbar__sep hidden lg:inline-block"></span>
+                    <a href="{{ route('account.login') }}" class="nf-topbar__link inline-flex">
+                        <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5Z"/></svg>
+                        My Account
+                    </a>
+                @endif
                 <span class="nf-topbar__sep hidden lg:inline-block"></span>
                 {{-- Socials are the first thing to go when width is tight. --}}
                 @if (socials())

@@ -60,6 +60,7 @@ return [
             'gift_aid' => true,
             'fundraising_regulator' => true, // UK-only regulator badge.
             'show_vacancy' => true,          // Careers page shows the open role + CV form.
+            'donor_account' => true,         // "My Account": donors sign in by email link, see gifts, cancel monthly gifts.
             'show_annual_report' => true,    // Annual Report page + its menu/footer links.
             'sponsor_monthly' => 35,         // Default monthly student/orphan sponsorship (local currency).
             'show_shop' => true,             // Shop pages, menu and footer link.

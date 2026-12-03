@@ -17,6 +17,7 @@
         ['label' => 'Annual Report', 'url' => route('annual-report'), 'only' => 'show_annual_report'],
         ['label' => 'Careers', 'url' => route('careers')],
         ['label' => 'Contact Us', 'url' => route('contact')],
+        ['label' => 'My Account', 'url' => route('account.login'), 'only' => 'donor_account'],
         ['label' => 'Privacy Policy', 'url' => route('privacy-policy')],
     ];
     $usefulLinks = array_values(array_filter($usefulLinks, fn ($l) => empty($l['only']) || region($l['only'], false)));
