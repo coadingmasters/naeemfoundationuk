@@ -11,7 +11,10 @@
        $image         (string)  basket thumbnail
        $defaultFreq   (string)  'one-off' (default) | 'monthly' | 'yearly'
        $fundOptions   (array)   optional 2nd dropdown (Sadaqah/Zakat/Lillah…)
-       $fundLabel     (string)  heading for that dropdown --}}
+       $fundLabel     (string)  heading for that dropdown
+       $campaign      (string)  optional: the page's own cause, sent to the CRM as the
+                                campaign (e.g. 'Education Sponsorships') whatever the
+                                donor picks in the dropdowns --}}
 @php
     $causes = $causes ?? ['Where Most Needed'];
     // 'dropdown' (default) or 'buttons' — how the cause is chosen.
@@ -49,6 +52,9 @@
       class="rounded-2xl bg-white p-5 shadow-2xl shadow-navy-dark/40 max-lg:bg-white/55 max-lg:backdrop-blur-sm sm:p-6">
     @csrf
     <input type="hidden" name="image" value="{{ $image }}">
+    @if (! empty($campaign))
+        <input type="hidden" name="campaign" value="{{ $campaign }}">
+    @endif
     @if ($orphanId)
         <input type="hidden" name="orphan_id" value="{{ $orphanId }}">
     @endif

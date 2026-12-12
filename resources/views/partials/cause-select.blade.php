@@ -15,6 +15,7 @@
 --}}
 @php
     $selectedCause = $selectedCause ?? 'Where Most Needed';
+    $pageCause = $selectedCause; // the page's own cause, before the picker may replace it
 
     $giving = config('giving', []);
 
@@ -58,6 +59,12 @@
             </ul>
             <input type="hidden" name="cause" data-cselect-input value="{{ $selectedCause }}">
         </div>
+        {{-- The CRM campaign is this page's own cause (e.g. Clean Water); the picker only
+             chooses the kind of gift (Sadaqah, Zakat…). Sent separately so the CRM
+             records the right campaign. --}}
+        @if (! in_array($pageCause, $causeOptions, true))
+            <input type="hidden" name="campaign" value="{{ $pageCause }}">
+        @endif
     </div>
 @else
     {{-- Fixed-cause page: submit this page's cause without a picker. --}}

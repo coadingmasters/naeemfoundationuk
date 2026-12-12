@@ -30,6 +30,7 @@ class DonationCart
         foreach ($items as $key => $existing) {
             if (
                 $existing['cause'] === $item['cause']
+                && ($existing['campaign'] ?? null) === ($item['campaign'] ?? null)
                 && (float) $existing['amount'] === (float) $item['amount']
                 && ($existing['frequency'] ?? 'one-off') === ($item['frequency'] ?? 'one-off')
             ) {

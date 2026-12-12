@@ -79,6 +79,38 @@ class CrmDonations
         return ['id' => config('crm.default_campaign'), 'type' => 'General'];
     }
 
+    /**
+     * The campaign for a basket line. When the page sent its own cause ('campaign',
+     * e.g. Education Sponsorships) that decides the campaign, so a Sadaqah picked on
+     * the education page is still recorded under Education. Zakat keeps its own
+     * donation type either way (it has strict rules). A page that matches no
+     * campaign falls back to the old behaviour: decide from the cause alone.
+     *
+     * @param  array<string, mixed>  $item
+     * @return array{id: string, type: string}
+     */
+    public function campaignForItem(array $item): array
+    {
+        $cause = (string) ($item['cause'] ?? '');
+        $page = trim((string) ($item['campaign'] ?? ''));
+
+        if ($page === '') {
+            return $this->campaignFor($cause);
+        }
+
+        $campaign = $this->campaignFor($page);
+
+        if ($campaign['id'] === config('crm.default_campaign')) {
+            return $this->campaignFor($cause);
+        }
+
+        if (str_contains(mb_strtolower($cause), 'zakat')) {
+            $campaign['type'] = 'Zakat';
+        }
+
+        return $campaign;
+    }
+
     /** Scheduled giving ("Zakat (Every Friday)") keeps the type of the cause that was scheduled. */
     private function scheduledType(string $needle): string
     {
@@ -162,7 +194,7 @@ class CrmDonations
                 throw new CrmException('Unsupported donation frequency: '.$frequency);
             }
 
-            $campaign = $this->campaignFor((string) ($item['cause'] ?? ''));
+            $campaign = $this->campaignForItem($item);
             $key = $campaign['id'].'|'.$campaign['type'].'|'.$frequency;
 
             $lines[$key]['campaignId'] = $campaign['id'];

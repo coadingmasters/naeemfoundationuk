@@ -55,6 +55,8 @@
             // Which giving type the sponsorship is paid from. Sadaqah leads: it is
             // unrestricted, whereas Zakat has strict eligibility rules.
             'fundOptions' => ['Sadaqah', 'Zakat', 'Lillah'],
+            // The CRM records this as Education whichever giving type is chosen above.
+            'campaign' => 'Education Sponsorships',
         ],
     ])
 

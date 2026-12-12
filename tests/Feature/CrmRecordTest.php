@@ -136,6 +136,46 @@ class CrmRecordTest extends TestCase
         $this->payload($items);
     }
 
+    #[DataProvider('pageCampaigns')]
+    public function test_the_page_campaign_wins_over_the_giving_type_picked_in_the_form(string $cause, string $page, string $campaignId, string $type): void
+    {
+        $this->assertSame(
+            ['id' => $campaignId, 'type' => $type],
+            (new CrmDonations)->campaignForItem(['cause' => $cause, 'campaign' => $page])
+        );
+    }
+
+    /** @return array<string, array{0: string, 1: string, 2: string, 3: string}> */
+    public static function pageCampaigns(): array
+    {
+        $education = '71369324-566b-42b7-89ce-552d76537367';
+        $water = 'e82047eb-c1e5-4dc9-9687-a693c3c72f1b';
+
+        return [
+            'education sadaqah' => ['Alim (Sadaqah)', 'Education Sponsorships', $education, 'Education'],
+            'education lillah' => ['Hafiz (Lillah)', 'Education Sponsorships', $education, 'Education'],
+            'education zakat keeps zakat type' => ['Mufti (Zakat)', 'Education Sponsorships', $education, 'Zakat'],
+            'water page, sadaqah picked' => ['Sadaqah', 'Clean Water', $water, 'WaterPump'],
+            'water page, zakat picked' => ['Zakat', 'Clean Water', $water, 'Zakat'],
+        ];
+    }
+
+    public function test_an_unknown_page_campaign_falls_back_to_the_cause(): void
+    {
+        $this->assertSame(
+            (new CrmDonations)->campaignFor('Sadaqah'),
+            (new CrmDonations)->campaignForItem(['cause' => 'Sadaqah', 'campaign' => 'Some Unmapped Page'])
+        );
+    }
+
+    public function test_a_basket_line_with_a_page_campaign_is_sent_under_that_campaign(): void
+    {
+        $p = $this->payload([['cause' => 'Alim (Sadaqah)', 'campaign' => 'Education Sponsorships', 'amount' => 30, 'qty' => 1, 'frequency' => 'monthly']]);
+
+        $this->assertSame('71369324-566b-42b7-89ce-552d76537367', $p['items'][0]['campaignId']);
+        $this->assertSame('Education', $p['items'][0]['donationType']);
+    }
+
     #[DataProvider('causes')]
     public function test_cause_maps_to_the_right_campaign(string $cause, string $campaignId, string $type): void
     {

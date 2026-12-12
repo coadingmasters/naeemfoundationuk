@@ -48,6 +48,8 @@ class DonationController extends Controller
             // Set when donating from an orphan's profile — tags the line so admins
             // can see which child received the money.
             'orphan_id' => ['nullable', 'integer'],
+            // The page's own cause when the donor also picks a giving type (Sadaqah, Zakat…).
+            'campaign' => ['nullable', 'string', 'max:120'],
         ]);
 
         DonationCart::add(array_filter([
@@ -57,6 +59,7 @@ class DonationController extends Controller
             'frequency' => $data['frequency'] ?? 'one-off',
             'image' => $data['image'] ?? 'images/changinslives1.jpg',
             'orphan_id' => $data['orphan_id'] ?? null,
+            'campaign' => $data['campaign'] ?? null,
         ], fn ($v) => $v !== null));
 
         // "Keep in touch" consent from the donation wizard is donor-level, so it
