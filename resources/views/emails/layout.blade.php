@@ -71,8 +71,8 @@
                                 <tr>
                                     <td style="vertical-align:top; font-size:12px; line-height:1.7; color:#c9d3da; padding-bottom:14px;">
                                         <div style="font-size:11px; font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#ffffff; margin-bottom:6px;">Contact us</div>
-                                        Donation line: <a href="{{ $tel($c['phone']) }}" style="color:#ffffff; text-decoration:none;">{{ $c['phone'] }}</a><br>
-                                        Mobile / WhatsApp: <a href="{{ $tel($c['mobile']) }}" style="color:#ffffff; text-decoration:none;">{{ $c['mobile'] }}</a><br>
+                                        {{-- The same number as the website footer. --}}
+                                        Phone / WhatsApp: <a href="{{ $tel($c['mobile']) }}" style="color:#ffffff; text-decoration:none;">{{ $c['mobile'] }}</a><br>
                                         Email: <a href="mailto:{{ $c['email'] }}" style="color:#ffffff; text-decoration:none;">{{ $c['email'] }}</a><br>
                                         Web: <a href="{{ $c['website'] }}" style="color:#ffffff; text-decoration:none;">{{ preg_replace('#^https?://#', '', $c['website']) }}</a>
                                     </td>

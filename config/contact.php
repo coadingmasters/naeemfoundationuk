@@ -14,9 +14,9 @@ return [
 
     'email' => 'donate@naeemfoundation.co.uk',
 
-    // Main donation line — keep in step with countries.list.GB.phone (header).
     'phone' => '+44 20 7078 8118',
 
+    // The number shown in the website footer — emails print this one.
     'mobile' => '+44 7960 185682',
 
     'address' => [
