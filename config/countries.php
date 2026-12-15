@@ -43,8 +43,8 @@ return [
             'email' => 'donate@naeemfoundation.co.uk',
             'hajj_email' => 'hajj@naeemfoundation.co.uk',
             'address' => [
-                '2 Falcon Gate, Shire Park',
-                'Welwyn Garden City, AL7 1TW',
+                '3 Newstead',
+                'Hatfield, AL10 9DH',
                 'United Kingdom',
             ],
             'website' => 'https://naeemfoundation.co.uk',
