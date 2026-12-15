@@ -81,10 +81,10 @@ class CrmDonations
 
     /**
      * The campaign for a basket line. When the page sent its own cause ('campaign',
-     * e.g. Education Sponsorships) that decides the campaign, so a Sadaqah picked on
-     * the education page is still recorded under Education. Zakat keeps its own
-     * donation type either way (it has strict rules). A page that matches no
-     * campaign falls back to the old behaviour: decide from the cause alone.
+     * e.g. Education Sponsorships) that decides the CRM campaign, and the giving type
+     * the donor picked (Sadaqah, Zakat, Lillah) is the CRM donation type. So Sadaqah on
+     * the education page is Campaign "Education Sponsorships" + Type "Sadaqah". A page
+     * that matches no campaign falls back to the old behaviour: decide from the cause.
      *
      * @param  array<string, mixed>  $item
      * @return array{id: string, type: string}
@@ -104,8 +104,14 @@ class CrmDonations
             return $this->campaignFor($cause);
         }
 
-        if (str_contains(mb_strtolower($cause), 'zakat')) {
-            $campaign['type'] = 'Zakat';
+        $needle = mb_strtolower($cause);
+
+        foreach (['zakat' => 'Zakat', 'sadaqah' => 'Sadaqah', 'lillah' => 'Lilah', 'lilah' => 'Lilah'] as $word => $type) {
+            if (str_contains($needle, $word)) {
+                $campaign['type'] = $type;
+
+                break;
+            }
         }
 
         return $campaign;

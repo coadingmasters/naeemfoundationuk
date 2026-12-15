@@ -152,10 +152,12 @@ class CrmRecordTest extends TestCase
         $water = 'e82047eb-c1e5-4dc9-9687-a693c3c72f1b';
 
         return [
-            'education sadaqah' => ['Alim (Sadaqah)', 'Education Sponsorships', $education, 'Education'],
-            'education lillah' => ['Hafiz (Lillah)', 'Education Sponsorships', $education, 'Education'],
-            'education zakat keeps zakat type' => ['Mufti (Zakat)', 'Education Sponsorships', $education, 'Zakat'],
-            'water page, sadaqah picked' => ['Sadaqah', 'Clean Water', $water, 'WaterPump'],
+            'education sadaqah' => ['Alim (Sadaqah)', 'Education Sponsorships', $education, 'Sadaqah'],
+            'education lillah' => ['Hafiz (Lillah)', 'Education Sponsorships', $education, 'Lilah'],
+            'education zakat' => ['Mufti (Zakat)', 'Education Sponsorships', $education, 'Zakat'],
+            'education, no giving type keeps the campaign type' => ['Alim', 'Education Sponsorships', $education, 'Education'],
+            'water page, sadaqah picked' => ['Sadaqah', 'Clean Water', $water, 'Sadaqah'],
+            'water page, sadaqah jariyah picked' => ['Sadaqah Jariyah', 'Clean Water', $water, 'Sadaqah'],
             'water page, zakat picked' => ['Zakat', 'Clean Water', $water, 'Zakat'],
         ];
     }
@@ -173,7 +175,7 @@ class CrmRecordTest extends TestCase
         $p = $this->payload([['cause' => 'Alim (Sadaqah)', 'campaign' => 'Education Sponsorships', 'amount' => 30, 'qty' => 1, 'frequency' => 'monthly']]);
 
         $this->assertSame('71369324-566b-42b7-89ce-552d76537367', $p['items'][0]['campaignId']);
-        $this->assertSame('Education', $p['items'][0]['donationType']);
+        $this->assertSame('Sadaqah', $p['items'][0]['donationType']);
     }
 
     #[DataProvider('causes')]
