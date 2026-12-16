@@ -38,7 +38,7 @@
                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:12px; border-top:1px solid #ece7e1;">
                             <tr><td style="{{ $label }}">Receipt number</td><td style="{{ $value }}">{{ $reference }}</td></tr>
                             <tr><td style="{{ $label }}">Date</td><td style="{{ $value }}">{{ now()->timezone(region('timezone', 'Europe/London'))->format('j F Y') }}</td></tr>
-                            <tr><td style="{{ $label }}">Payment method</td><td style="{{ $value }}">PayPal</td></tr>
+                            <tr><td style="{{ $label }}">Payment method</td><td style="{{ $value }}">{{ $paymentMethod ?? 'PayPal' }}</td></tr>
                             <tr><td style="{{ $label }}">Type</td><td style="{{ $value }}">{{ $isRecurring ? 'Regular gift' : 'One-off gift' }}</td></tr>
                         </table>
                     </td>
@@ -105,13 +105,18 @@
         <tr>
             <td style="padding-top:16px;">
                 <p style="margin:0; font-size:13px; line-height:1.6; color:#4b5563;">
-                    <strong style="color:#122d3c;">About your regular gift:</strong> PayPal will collect the items marked
+                    <strong style="color:#122d3c;">About your regular gift:</strong> {{ ($paymentMethod ?? 'PayPal') === 'Direct Debit' ? 'We will collect by Direct Debit the items marked' : 'PayPal will collect the items marked' }}
                     {{ collect($items)->pluck('frequency')->filter(fn ($f) => isset($freqWord[$f]))->map(fn ($f) => $freqWord[$f])->unique()->implode(' / ') }}
                     automatically on schedule until you choose to stop.
                     @if ($hasOneOff)
                         Your one-off items were charged once only and will not be taken again.
                     @endif
-                    You can cancel at any time from your PayPal account or by contacting us.
+                    @if (($paymentMethod ?? 'PayPal') === 'Direct Debit')
+                        Your first Direct Debit payment is normally taken within 3 to 5 working days; GoCardless, who collect it for us, will email you your Direct Debit confirmation.
+                        You can stop it at any time from My Account on our website, through your bank, or by contacting us.
+                    @else
+                        You can cancel at any time from your PayPal account or by contacting us.
+                    @endif
                 </p>
             </td>
         </tr>

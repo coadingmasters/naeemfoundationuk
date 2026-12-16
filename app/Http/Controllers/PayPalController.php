@@ -2,8 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Mail\DonationReceipt;
-use App\Mail\NewDonationAlert;
+use App\Http\Controllers\Concerns\RecordsDonationOutcome;
 use App\Mail\NewOrderAlert;
 use App\Mail\OrderReceipt;
 use App\Models\Donation;
@@ -31,6 +30,8 @@ use Throwable;
  */
 class PayPalController extends Controller
 {
+    use RecordsDonationOutcome;
+
     public function __construct(private PayPal $paypal) {}
 
     // ---------------------------------------------------------------- donations
@@ -768,95 +769,5 @@ class PayPalController extends Controller
 
         // Compare in minor units to sidestep float comparison entirely.
         return (int) round(((float) ($capture['amount'] ?? 0)) * 100) === (int) round($expected * 100);
-    }
-
-    private function sendDonationReceipt(array $donation, array $summary, string $currency): void
-    {
-        $details = $donation['details'] ?? [];
-        $email = $details['email'] ?? null;
-
-        if (! $email) {
-            return;
-        }
-
-        try {
-            Mail::to($email)->send(new DonationReceipt(
-                reference: $donation['reference'],
-                name: trim(($details['first_name'] ?? '').' '.($details['last_name'] ?? '')),
-                items: $summary['items'],
-                subtotal: (float) $summary['subtotal'],
-                fee: (float) $summary['fee'],
-                total: (float) $summary['total'],
-                giftAid: (bool) ($details['gift_aid'] ?? false),
-                currencySymbol: ['GBP' => '£', 'USD' => '$', 'CAD' => 'CA$'][$currency] ?? '£',
-            ));
-        } catch (Throwable $e) {
-            // Mail transport unavailable — the donation still completes.
-            Log::error('Donation receipt email failed', ['reference' => $donation['reference'], 'error' => $e->getMessage()]);
-        }
-    }
-
-    /**
-     * Report the PAID donation to the CRM ("Donation API"). The donor has already
-     * paid, so this must never break their checkout: any failure is logged and
-     * kept on the donation row, and `php artisan crm:record-donations` re-sends it.
-     *
-     * @param  array<string, mixed>  $donation  Session donation (reference + checkout details).
-     * @param  array<string, mixed>  $summary
-     */
-    private function recordInCrm(array $donation, array $summary, string $currency, string $paymentId): void
-    {
-        try {
-            $crm = app(CrmDonations::class);
-
-            if (! $crm->enabledFor($currency)) {
-                return;
-            }
-
-            $payload = $crm->buildPayload(
-                $donation['details'] ?? [],
-                $summary['items'],
-                $donation['reference'],
-                (string) Country::get('name', 'United Kingdom'),
-                $currency,
-                $paymentId,
-            );
-            $crm->recordPaid($currency, $payload);
-
-            $state = ['recorded_at' => now()->toDateTimeString(), 'record_error' => null];
-        } catch (Throwable $e) {
-            Log::error('CRM record failed', ['reference' => $donation['reference'], 'error' => $e->getMessage()]);
-
-            $state = ['record_error' => mb_substr($e->getMessage(), 0, 300), 'record_failed_at' => now()->toDateTimeString()];
-        }
-
-        CrmDonations::saveRecordState($donation['reference'], $state);
-    }
-
-    /** Let the charity know a donation has come in (separate from the donor's receipt). */
-    private function notifyOwnerOfDonation(array $donation, array $summary, string $currency, string $paymentId, bool $recurring): void
-    {
-        $notify = config('mail.notify');
-
-        if (! $notify) {
-            return;
-        }
-
-        try {
-            Mail::to($notify)->send(new NewDonationAlert(
-                reference: $donation['reference'],
-                details: $donation['details'] ?? [],
-                items: $summary['items'],
-                subtotal: (float) $summary['subtotal'],
-                fee: (float) $summary['fee'],
-                total: (float) $summary['total'],
-                currency: $currency,
-                currencySymbol: ['GBP' => '£', 'USD' => '$', 'CAD' => 'CA$'][$currency] ?? '£',
-                paymentId: $paymentId,
-                recurring: $recurring,
-            ));
-        } catch (Throwable $e) {
-            Log::error('Donation owner notification failed', ['reference' => $donation['reference'], 'error' => $e->getMessage()]);
-        }
     }
 }

@@ -171,7 +171,25 @@
                                     default => 'month',
                                 };
                             @endphp
-                            @if ($splitLine ?? null)
+                            @if ($directDebit ?? false)
+                                @php $dd = ['weekly' => 'week', 'monthly' => 'month', 'yearly' => 'year']; @endphp
+                                <div class="mt-5 rounded-xl border border-brand/25 bg-brand/5 p-4 text-sm text-navy-dark">
+                                    <p class="font-semibold">Regular gifts by Direct Debit</p>
+                                    <ul class="mt-2 space-y-1">
+                                        @foreach ($directDebitLines as $dl)
+                                            <li><strong>{{ $dl['cause'] }}</strong> &mdash; {{ money(\App\Support\DonationCart::lineSubtotal($dl)) }} every {{ $dd[$dl['frequency']] ?? 'month' }}, until you cancel</li>
+                                        @endforeach
+                                    </ul>
+                                    @if (($oneOffPart ?? 0) > 0)
+                                        <p class="mt-2">Your one-off gifts of {{ money($oneOffPart) }} are taken once, with your first Direct Debit.</p>
+                                    @endif
+                                    <p class="mt-2 text-xs text-gray-600">
+                                        You will enter your bank details on GoCardless&rsquo; secure page, not on ours. The first payment is normally taken within 3 to 5 working days.
+                                        Each gift is separate, so you can stop any one without affecting the others, any time, from My Account or through your bank.
+                                        (Plus 1.4% if you cover the fee.)
+                                    </p>
+                                </div>
+                            @elseif ($splitLine ?? null)
                                 @php
                                     $splitEvery = ['daily' => 'day', 'weekly' => 'week', 'monthly' => 'month', 'yearly' => 'year'][$splitLine['frequency']] ?? 'month';
                                     $splitAmount = \App\Support\DonationCart::lineSubtotal($splitLine);
@@ -211,7 +229,20 @@
                             @endif
 
                             <div class="mt-7">
-                                @if ($splitLine ?? null)
+                                @if ($directDebit ?? false)
+                                    <form method="POST" action="{{ route('donate.gocardless.start') }}"
+                                          onsubmit="this.cover_fee.value = (document.querySelector('[data-cover-fee]') || {}).checked ? '1' : '0'">
+                                        @csrf
+                                        <input type="hidden" name="cover_fee" value="0">
+                                        <button type="submit" class="btn-brand w-full justify-center py-3.5 text-base">
+                                            Set up Direct Debit
+                                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                        </button>
+                                        <p class="mt-3 text-center text-xs text-gray-500">
+                                            Secured by GoCardless &middot; covered by the Direct Debit Guarantee &middot; cancel any time
+                                        </p>
+                                    </form>
+                                @elseif ($splitLine ?? null)
                                     <x-paypal-buttons
                                         mode="subscription"
                                         :line="$splitLine['id']"
@@ -249,5 +280,7 @@
 @endsection
 
 @push('scripts')
-    @include('partials.paypal-sdk', ['paypalSubscription' => $isRecurring])
+    @unless ($directDebit ?? false)
+        @include('partials.paypal-sdk', ['paypalSubscription' => $isRecurring])
+    @endunless
 @endpush

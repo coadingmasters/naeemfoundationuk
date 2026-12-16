@@ -24,6 +24,8 @@ class DonationReceipt extends Mailable
         public float $total,
         public bool $giftAid,
         public string $currencySymbol = '£',
+        /** 'PayPal' or 'Direct Debit' - the receipt names how the gift is collected. */
+        public string $paymentMethod = 'PayPal',
     ) {}
 
     public function envelope(): Envelope

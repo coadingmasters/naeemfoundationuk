@@ -29,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // instead proven genuine by verifying its signature against PayPal.
         $middleware->validateCsrfTokens(except: [
             'paypal/webhook',
+            'gocardless/webhook',
         ]);
 
         // Send unauthenticated visitors to the admin login, and already

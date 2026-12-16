@@ -79,7 +79,7 @@
                     <tr><td style="{{ $label }}">On behalf of</td><td style="{{ $value }}">{{ $d['organisation_name'] }}</td></tr>
                 @endif
                 <tr><td style="{{ $label }}">Gift Aid</td><td style="{{ $value }}">{{ ! empty($d['gift_aid']) ? 'Yes — declared' : 'No' }}</td></tr>
-                <tr><td style="{{ $label }}">{{ $recurring ? 'PayPal subscription' : 'PayPal transaction' }}</td><td style="{{ $value }}">{{ $paymentId ?: '—' }}</td></tr>
+                <tr><td style="{{ $label }}">{{ ($paymentMethod ?? 'PayPal') === 'Direct Debit' ? 'GoCardless subscription' : ($recurring ? 'PayPal subscription' : 'PayPal transaction') }}</td><td style="{{ $value }}">{{ $paymentId ?: '—' }}</td></tr>
             </table>
         </td>
     </tr>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Donation;
+use App\Services\GoCardless;
 use App\Support\Country;
 use App\Support\DonationCart;
 use App\Support\ProductCart;
@@ -227,8 +228,13 @@ class DonationController extends Controller
     }
 
     /** Payment screen: live basket summary, fee option, add-ons + card details. */
-    public function payment()
+    public function payment(Request $request)
     {
+        // The team can test Direct Debit before it goes live: open /donate/payment?gc=preview once.
+        if ($request->query('gc') === 'preview') {
+            session(['gocardless_preview' => true]);
+        }
+
         $donation = session('donation');
 
         if (! $donation) {
@@ -267,6 +273,9 @@ class DonationController extends Controller
             'splitOf' => count(DonationCart::recurringLines()),
             // With one subscription per gift there is no "different schedules" problem any more.
             'mixedSchedules' => ! DonationCart::splitRecurring() && count(DonationCart::recurringFrequencies()) > 1,
+            // UK regular gifts are collected by Direct Debit (GoCardless) when it is switched on.
+            'directDebit' => app(GoCardless::class)->offered(),
+            'directDebitLines' => DonationCart::recurringLines(),
         ]);
     }
 
@@ -281,5 +290,4 @@ class DonationController extends Controller
 
         return view('donate.thank-you', $completed);
     }
-
 }

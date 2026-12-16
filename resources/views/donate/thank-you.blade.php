@@ -69,6 +69,19 @@
                         @endif
                     </p>
 
+                    @if ($direct_debit ?? false)
+                        <p class="mx-auto mt-4 max-w-xl text-sm text-gray-600">
+                            Your first Direct Debit payment is normally taken within 3 to 5 working days. GoCardless, who collect it for us,
+                            will email you your Direct Debit confirmation. You can stop any regular gift at any time from My Account.
+                        </p>
+                    @endif
+                    @if (($incomplete ?? 0) > 0)
+                        <p class="mx-auto mt-4 max-w-xl rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+                            We could not set up {{ $incomplete }} of your regular gifts. Nothing has been taken for it &mdash;
+                            please contact us and we will set it up for you.
+                        </p>
+                    @endif
+
                     {{-- Status pill --}}
                     <div class="mt-8 inline-flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-2xl bg-white px-6 py-4 shadow-lg shadow-black/5">
                         <span class="text-sm text-gray-600">

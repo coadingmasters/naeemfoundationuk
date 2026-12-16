@@ -35,6 +35,16 @@ return [
         ],
     ],
 
+    // GoCardless Direct Debit for regular (recurring) gifts on the UK site.
+    //   mode: 'off' (default - PayPal only), 'preview' (only a browser that opened
+    //   /donate/payment?gc=preview sees it, for testing) or 'on' (all UK donors).
+    'gocardless' => [
+        'mode' => env('GOCARDLESS_MODE', 'off'),
+        'environment' => env('GOCARDLESS_ENVIRONMENT', 'sandbox'), // 'live' or 'sandbox'
+        'token' => env('GOCARDLESS_TOKEN'),
+        'webhook_secret' => env('GOCARDLESS_WEBHOOK_SECRET'),
+    ],
+
     // Jamia Binoria's student sponsorship API — feeds the "Sponsor an Orphan"
     // cards (see App\Services\SponsorStudents).
     'sponsor_api' => [

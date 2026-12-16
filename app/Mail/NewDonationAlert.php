@@ -29,6 +29,7 @@ class NewDonationAlert extends Mailable
         public string $currencySymbol,
         public string $paymentId,
         public bool $recurring = false,
+        public string $paymentMethod = 'PayPal',
     ) {}
 
     public function envelope(): Envelope

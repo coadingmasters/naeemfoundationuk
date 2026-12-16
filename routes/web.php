@@ -29,6 +29,7 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\DonationController;
 use App\Http\Controllers\DonorAccountController;
 use App\Http\Controllers\EducationSponsorshipsController;
+use App\Http\Controllers\GoCardlessController;
 use App\Http\Controllers\PayPalController;
 use App\Http\Controllers\ProductCartController;
 use App\Http\Controllers\ShopController;
@@ -150,6 +151,8 @@ Route::post('/donate/checkout', [DonationController::class, 'store'])->name('don
 Route::get('/donate/payment', [DonationController::class, 'payment'])->name('donate.payment');
 Route::get('/donate/thank-you', [DonationController::class, 'thankYou'])->name('donate.thank-you');
 
+Route::post('/donate/gocardless/start', [GoCardlessController::class, 'start'])->middleware('throttle:10,1')->name('donate.gocardless.start');
+Route::get('/donate/gocardless/return', [GoCardlessController::class, 'handleReturn'])->middleware('throttle:20,1')->name('donate.gocardless.return');
 Route::post('/donate/paypal/order', [PayPalController::class, 'donationOrder'])->name('paypal.donation.order');
 Route::post('/donate/paypal/capture', [PayPalController::class, 'donationCapture'])->name('paypal.donation.capture');
 Route::post('/donate/paypal/subscription/plan', [PayPalController::class, 'subscriptionPlan'])->name('paypal.subscription.plan');
@@ -165,6 +168,7 @@ Route::middleware('region.feature:show_local_projects')->group(function () {
     Route::view('/womens-growth-community-project', 'local-project', ['project' => 'women'])->name('local.women');
 });
 Route::post('/paypal/webhook', [PayPalController::class, 'webhook'])->name('paypal.webhook');
+Route::post('/gocardless/webhook', [GoCardlessController::class, 'webhook'])->name('gocardless.webhook');
 $givingRegistered = [];
 foreach (config('giving') as $group) {
     foreach (array_merge($group['items'], $group['featured'] ?? []) as $item) {

@@ -122,7 +122,7 @@
                                 @endif
                             </p>
                         @elseif ($donation->payment_id)
-                            <p class="mt-1 text-xs text-gray-400">Search this ID in your PayPal dashboard to find the transaction.</p>
+                            <p class="mt-1 text-xs text-gray-400">Search this ID in your {{ $donation->payment_provider === 'gocardless' ? 'GoCardless' : 'PayPal' }} dashboard to find the transaction.</p>
                         @endif
                         @if (! empty($donation->crm_details['recorded_at']))
                             <p class="mt-1 text-xs text-green-700">Recorded in the CRM on {{ $donation->crm_details['recorded_at'] }}.</p>
@@ -147,7 +147,7 @@
 
                 {{-- Recurring subscription controls --}}
                 @if ($donation->subscription_id)
-                    @php $active = ! in_array($donation->subscription_status, ['CANCELLED', 'EXPIRED', 'SUSPENDED'], true); @endphp
+                    @php $active = ! in_array($donation->subscription_status, ['CANCELLED', 'EXPIRED', 'SUSPENDED', 'FINISHED', 'CUSTOMER_APPROVAL_DENIED'], true); @endphp
                     <div class="mt-5 rounded-xl border {{ $active ? 'border-brand/20 bg-brand/5' : 'border-gray-200 bg-gray-50' }} p-4">
                         <p class="text-sm font-bold text-navy-dark">{{ ucfirst($donation->frequency) }} subscription</p>
                         <dl class="mt-2 grid gap-3 sm:grid-cols-2 text-sm">
