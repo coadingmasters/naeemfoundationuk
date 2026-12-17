@@ -250,8 +250,8 @@ class DonationController extends Controller
         $subtotal = DonationCart::subtotal();
         $feeAmount = DonationCart::fee();
         // Default to covering the fee; preserve the donor's choice across validation errors.
-        // Donor opts in to covering the fee themselves — never ticked by default.
-        $coverFee = old('cover_fee_present') ? (bool) old('cover_fee') : false;
+        // Ticked by default (the donor can untick it); keep their choice across validation errors.
+        $coverFee = old('cover_fee_present') ? (bool) old('cover_fee') : true;
 
         return view('donate.payment', [
             'reference' => $donation['reference'],

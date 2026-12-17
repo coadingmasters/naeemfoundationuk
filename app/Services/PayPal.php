@@ -276,18 +276,29 @@ class PayPal
     /** Cancel an active subscription (admin action). Returns true on success. */
     public function cancelSubscription(string $subscriptionId, string $reason = 'Cancelled by the charity'): bool
     {
-        $res = $this->request()->post(
-            $this->cfg['base_url']."/v1/billing/subscriptions/{$subscriptionId}/cancel",
-            ['reason' => mb_substr($reason, 0, 127)]
-        );
-
-        if (! $res->successful()) {
-            $this->logFailure('cancel subscription', $res);
+        try {
+            $res = $this->request()->post(
+                $this->cfg['base_url']."/v1/billing/subscriptions/{$subscriptionId}/cancel",
+                ['reason' => mb_substr($reason, 0, 127)]
+            );
+        } catch (\Throwable $e) {
+            Log::error('PayPal cancel subscription failed', ['subscription' => $subscriptionId, 'error' => $e->getMessage()]);
 
             return false;
         }
 
-        return true;
+        if ($res->successful()) {
+            return true;
+        }
+
+        $this->logFailure('cancel subscription', $res);
+
+        // PayPal refuses to cancel one that is already cancelled/expired: nothing left to stop.
+        try {
+            return in_array($this->getSubscription($subscriptionId)['status'] ?? '', ['CANCELLED', 'EXPIRED'], true);
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     /**

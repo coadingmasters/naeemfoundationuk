@@ -5,9 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\DonorLoginLink;
 use App\Models\Donation;
 use App\Models\Order;
-use App\Services\CrmDonations;
-use App\Services\GoCardless;
-use App\Services\PayPal;
+use App\Services\SubscriptionCanceller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -136,16 +134,9 @@ class DonorAccountController extends Controller
             return back()->with('error', 'This regular gift has already ended.');
         }
 
-        $ok = $donation->payment_provider === 'gocardless'
-            ? app(GoCardless::class)->cancelSubscription($donation->subscription_id)
-            : app(PayPal::class)->cancelSubscription($donation->subscription_id, 'Cancelled by the donor.');
-
-        if (! $ok) {
+        if (! app(SubscriptionCanceller::class)->stop($donation, 'Cancelled by the donor.')) {
             return back()->with('error', 'Sorry, we could not stop this gift right now. Please try again, or contact us and we will do it for you.');
         }
-
-        $donation->update(['subscription_status' => 'CANCELLED', 'status' => 'cancelled']);
-        app(CrmDonations::class)->reportSubscriptionEnded($donation->fresh());
 
         return back()->with('success', 'Your regular gift has been stopped. No more payments will be taken. JazakAllahu khairan for your support.');
     }

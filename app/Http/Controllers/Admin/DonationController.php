@@ -4,9 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Donation;
-use App\Services\CrmDonations;
-use App\Services\GoCardless;
-use App\Services\PayPal;
+use App\Services\SubscriptionCanceller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -89,17 +87,9 @@ class DonationController extends Controller
             return back()->with('error', 'This donation is not a recurring subscription.');
         }
 
-        $gocardless = $donation->payment_provider === 'gocardless';
-        $ok = $gocardless
-            ? app(GoCardless::class)->cancelSubscription($donation->subscription_id)
-            : app(PayPal::class)->cancelSubscription($donation->subscription_id, 'Cancelled by the charity admin.');
-
-        if (! $ok) {
-            return back()->with('error', ($gocardless ? 'GoCardless' : 'PayPal').' could not cancel this subscription. Please try again.');
+        if (! app(SubscriptionCanceller::class)->stop($donation, 'Cancelled by the charity admin.')) {
+            return back()->with('error', ($donation->payment_provider === 'gocardless' ? 'GoCardless' : 'PayPal').' could not cancel this subscription. Please try again.');
         }
-
-        $donation->update(['subscription_status' => 'CANCELLED', 'status' => 'cancelled']);
-        app(CrmDonations::class)->reportSubscriptionEnded($donation->fresh());
 
         return back()->with('success', 'Subscription cancelled. No further payments will be taken.');
     }
