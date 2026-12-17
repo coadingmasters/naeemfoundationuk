@@ -366,4 +366,18 @@ class GoCardlessTest extends TestCase
     {
         $this->get(route('donate.gocardless.return'))->assertRedirect(route('donate.checkout'));
     }
+
+    public function test_the_uk_receipt_links_to_my_account_but_the_canada_one_does_not(): void
+    {
+        $items = [['cause' => 'Zakat', 'amount' => 10, 'qty' => 1, 'frequency' => 'monthly']];
+        $receipt = fn () => (new DonationReceipt('NF-1', 'Jane', $items, 10.0, 0.0, 10.0, false))->render();
+
+        $this->get('/');
+        $uk = $receipt();
+        $this->assertStringContainsString('Track your donation', $uk);
+        $this->assertStringContainsString('href="https://naeemfoundation.co.uk/my-account/login"', $uk);
+
+        $this->get('https://naeemfoundation.ca/');
+        $this->assertStringNotContainsString('Track your donation', $receipt());
+    }
 }

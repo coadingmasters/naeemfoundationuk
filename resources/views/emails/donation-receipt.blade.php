@@ -122,6 +122,26 @@
         </tr>
     @endif
 
+    {{-- UK: let the donor follow their gifts (and stop a regular gift) from My Account. --}}
+    @if (region('donor_account', false))
+        <tr>
+            <td style="padding-top:22px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#faf7f2; border:1px solid #ece7e1; border-radius:8px;">
+                    <tr>
+                        <td style="padding:18px 22px; text-align:center;">
+                            <div style="font-size:15px; font-weight:700; color:#122d3c;">Track your donation</div>
+                            <p style="margin:6px 0 14px; font-size:13px; line-height:1.6; color:#4b5563;">
+                                See all your donations{{ $isRecurring ? ' and manage or stop your regular gifts' : '' }} any time in My Account.
+                                Just enter this email address and we will send you a secure sign-in link &mdash; no password needed.
+                            </p>
+                            <a href="{{ rtrim(config('contact.website'), '/').route('account.login', [], false) }}" style="display:inline-block; background-color:#740a2e; color:#ffffff; text-decoration:none; font-size:14px; font-weight:700; padding:12px 26px; border-radius:999px;">View my donations</a>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    @endif
+
     {{-- Sign-off --}}
     <tr>
         <td style="padding-top:26px;">
