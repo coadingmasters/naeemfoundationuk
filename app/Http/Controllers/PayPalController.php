@@ -12,6 +12,7 @@ use App\Services\PayPal;
 use App\Support\Country;
 use App\Support\DonationCart;
 use App\Support\ProductCart;
+use App\Support\Seasons;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -187,6 +188,13 @@ class PayPalController extends Controller
             return response()->json(['error' => 'Your basket has regular gifts on different schedules (e.g. weekly and monthly). Please remove one and give it separately.'], 422);
         }
 
+        // A Ramadan / Dhul Hijjah daily gift runs only for its nights: it starts on the right day and stops by itself.
+        [$cycles, $startTime, $ended] = $this->scheduleWindow(DonationCart::recurringLines()[0] ?? null);
+
+        if ($ended) {
+            return response()->json(['error' => 'This giving period has already finished.'], 422);
+        }
+
         $coverFee = $request->boolean('cover_fee');
         // Only the recurring lines repeat; any one-off lines in the same basket
         // are the subscription's setup fee — charged once, today.
@@ -196,7 +204,7 @@ class PayPalController extends Controller
         $interval = DonationCart::intervalUnit() ?? 'MONTH';
 
         try {
-            $planId = $this->paypal->ensureRecurringPlan($amount, $currency, $interval, $setupFee);
+            $planId = $this->paypal->ensureRecurringPlan($amount, $currency, $interval, $setupFee, $cycles);
         } catch (Throwable $e) {
             return response()->json(['error' => 'Could not set up recurring giving. Please try again.'], 502);
         }
@@ -213,7 +221,41 @@ class PayPalController extends Controller
         return response()->json([
             'plan_id' => $planId,
             'reference' => $donation['reference'],
+            'start_time' => $startTime,
         ]);
+    }
+
+    /**
+     * For a Ramadan / Dhul Hijjah daily gift: how many daily billings it runs for, and (when the first night is
+     * still ahead) the time PayPal should start billing. PayPal can only bill consecutive days, so "odd nights"
+     * covers the whole 21st-29th span. Dates come from the admin's season settings, never the browser.
+     *
+     * @param  array<string, mixed>|null  $line
+     * @return array{0: int, 1: ?string, 2: bool} [cycles (0 = no limit), start_time or null, season already over]
+     */
+    private function scheduleWindow(?array $line): array
+    {
+        $parsed = ($line['frequency'] ?? '') === 'daily' ? Seasons::parseSchedule($line['schedule'] ?? null) : null;
+
+        if (! $parsed) {
+            return [0, null, false];
+        }
+
+        $dates = Seasons::dates($parsed[0], $parsed[1]);
+        $today = Carbon::today();
+
+        if ($dates === [] || end($dates)->lt($today)) {
+            return [0, null, true];
+        }
+
+        $last = end($dates);
+        $first = $dates[0]->gt($today) ? $dates[0] : $today;
+
+        return [
+            (int) $first->diffInDays($last) + 1,
+            $dates[0]->gt($today) ? $dates[0]->copy()->setTime(6, 0)->utc()->format('Y-m-d\TH:i:s\Z') : null,
+            false,
+        ];
     }
 
     /** Record an approved monthly subscription and complete the donation. */
@@ -330,6 +372,11 @@ class PayPalController extends Controller
         $setupFee = $done === [] ? DonationCart::oneOffAmount($coverFee) : 0.0;
         $currency = (string) Country::get('currency', 'GBP');
         $frequency = (string) $line['frequency'];
+        [$cycles, $startTime, $ended] = $this->scheduleWindow($line);
+
+        if ($ended) {
+            return response()->json(['error' => 'This giving period has already finished.'], 422);
+        }
 
         try {
             $planId = $this->paypal->ensureRecurringPlan(
@@ -337,6 +384,7 @@ class PayPalController extends Controller
                 $currency,
                 DonationCart::intervalUnitFor($frequency) ?? 'MONTH',
                 $setupFee,
+                $cycles,
             );
         } catch (Throwable $e) {
             return response()->json(['error' => 'Could not set up recurring giving. Please try again.'], 502);
@@ -354,6 +402,7 @@ class PayPalController extends Controller
         return response()->json([
             'plan_id' => $planId,
             'reference' => $this->splitReference($donation['reference'], count($done) + 1),
+            'start_time' => $startTime,
         ]);
     }
 

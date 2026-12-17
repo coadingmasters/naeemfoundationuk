@@ -18,6 +18,7 @@ class PayPalPlan extends Model
         'amount',
         'interval',
         'setup_fee',
+        'total_cycles',
         'product_id',
         'plan_id',
     ];

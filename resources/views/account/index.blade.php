@@ -7,6 +7,7 @@
     $sym = fn ($d) => ['GBP' => '£', 'USD' => '$', 'CAD' => 'CA$'][$d->currency] ?? '£';
     $freq = ['daily' => 'every day', 'weekly' => 'every week', 'monthly' => 'every month', 'yearly' => 'every year'];
     $what = fn ($d) => collect($d->items ?? [])->map(fn ($i) => $i['cause'] ?? 'Donation')->unique()->implode(', ');
+    $note = fn ($d) => collect($d->items ?? [])->pluck('schedule_note')->filter()->first();
     $when = fn ($d) => ($d->paid_at ?? $d->created_at)?->timezone(region('timezone', 'Europe/London'))->format('j M Y');
 @endphp
 
@@ -52,6 +53,9 @@
                                     {{ $sym($d) }}{{ number_format((float) ($d->recurring_amount ?: $d->total), 2) }}
                                     {{ $freq[$d->frequency] ?? 'regularly' }}
                                 </div>
+                                @if ($note($d))
+                                    <div class="mt-1 text-xs text-gray-500">{{ $note($d) }}</div>
+                                @endif
                                 <div class="mt-1 text-xs text-gray-500">
                                     Started {{ $when($d) }}
                                     @if ($d->next_billing_at) · Next payment {{ $d->next_billing_at->timezone(region('timezone', 'Europe/London'))->format('j M Y') }} @endif
@@ -70,12 +74,12 @@
                 @endforelse
 
                 @if ($ended->isNotEmpty())
-                    <h2 class="mt-10 text-lg font-bold text-navy-dark">Stopped regular gifts</h2>
+                    <h2 class="mt-10 text-lg font-bold text-navy-dark">Stopped and completed regular gifts</h2>
                     @foreach ($ended as $d)
                         <div class="mt-3 rounded-2xl border border-gray-100 bg-white p-5 text-sm text-gray-600">
                             <span class="font-semibold text-navy-dark">{{ $what($d) }}</span>
                             · {{ $sym($d) }}{{ number_format((float) ($d->recurring_amount ?: $d->total), 2) }} {{ $freq[$d->frequency] ?? '' }}
-                            · <span class="text-red-700">Stopped</span> · Ref {{ $d->reference }}
+                            · @if ($d->subscription_status === 'COMPLETED')<span class="text-green-700">Completed</span>@else<span class="text-red-700">Stopped</span>@endif · Ref {{ $d->reference }}
                         </div>
                     @endforeach
                 @endif

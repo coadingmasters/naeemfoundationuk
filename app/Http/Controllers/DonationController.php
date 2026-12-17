@@ -7,6 +7,7 @@ use App\Services\GoCardless;
 use App\Support\Country;
 use App\Support\DonationCart;
 use App\Support\ProductCart;
+use App\Support\Seasons;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,13 +52,19 @@ class DonationController extends Controller
             'orphan_id' => ['nullable', 'integer'],
             // The page's own cause when the donor also picks a giving type (Sadaqah, Zakat…).
             'campaign' => ['nullable', 'string', 'max:120'],
+            // Ramadan / Dhul Hijjah daily gifts: "ramadan:odd", "dhul-hajj:10"... (dates are worked out on the server).
+            'schedule' => ['nullable', 'string', 'max:40'],
         ]);
+
+        $frequency = $data['frequency'] ?? 'one-off';
+        $schedule = $frequency === 'daily' && Seasons::parseSchedule($data['schedule'] ?? null) ? $data['schedule'] : null;
 
         DonationCart::add(array_filter([
             'cause' => $data['cause'],
             'amount' => round((float) $data['amount'], 2),
             'qty' => 1,
-            'frequency' => $data['frequency'] ?? 'one-off',
+            'frequency' => $frequency,
+            'schedule' => $schedule,
             'image' => $data['image'] ?? 'images/changinslives1.jpg',
             'orphan_id' => $data['orphan_id'] ?? null,
             'campaign' => $data['campaign'] ?? null,

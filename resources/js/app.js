@@ -260,6 +260,7 @@ function setupRamadanScheduler() {
     const amountInput = root.querySelector('[data-rg-amount-input]');
     const frequencyInput = root.querySelector('[data-rg-frequency-input]');
     const causeInput = root.querySelector('[data-rg-cause-input]');
+    const scheduleInput = root.querySelector('[data-rg-schedule-input]');
     const nightsCountEl = root.querySelector('[data-rg-nights-count]');
     const rangeEl = root.querySelector('p[data-rg-range]');
     const submit = root.querySelector('[data-rg-submit]');
@@ -292,6 +293,9 @@ function setupRamadanScheduler() {
         if (recurNoteEl) recurNoteEl.classList.toggle('hidden', freq === 'one-off');
         if (amountInput) amountInput.value = total.toFixed(2);
         if (frequencyInput) frequencyInput.value = freq;
+        // A daily gift is a dated schedule (30 days / last 10 / odd nights / remaining); the server works out the dates.
+        const activeDuration = durationBtns.find((b) => b.classList.contains('is-selected'));
+        if (scheduleInput) scheduleInput.value = freq === 'one-off' || !activeDuration ? '' : `ramadan:${activeDuration.dataset.rgDuration}`;
         if (causeInput) {
             causeInput.value = freq === 'one-off'
                 ? `${cause} (Ramadan ${nights} Nights)`
@@ -659,7 +663,12 @@ function setupPayPal() {
                 showError(e.message);
                 throw e;
             }
-            return actions.subscription.create({ plan_id: plan.plan_id, custom_id: plan.reference });
+            // A Ramadan / Dhul Hijjah gift that starts on a later night carries its start time.
+            return actions.subscription.create({
+                plan_id: plan.plan_id,
+                custom_id: plan.reference,
+                ...(plan.start_time ? { start_time: plan.start_time } : {}),
+            });
         };
         config.onApprove = (data) => finish({ subscription_id: data.subscriptionID, line: root.dataset.line });
     } else {

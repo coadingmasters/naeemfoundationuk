@@ -6,7 +6,8 @@
 @section('header-solid', 'yes')
 
 @php
-    $nights = (int) config('ramadan.nights');
+    $season = \App\Support\Seasons::window('ramadan');
+    $nights = $season['nights'];
     $amounts = config('ramadan.amounts');
     $popular = config('ramadan.popular');
     $defaultDaily = (float) config('ramadan.default_daily');
@@ -14,8 +15,8 @@
     $causes = config('ramadan.causes');
     $defaultCause = $causes[0];
 
-    $starts = \Illuminate\Support\Carbon::parse(config('ramadan.starts_at'));
-    $ends = \Illuminate\Support\Carbon::parse(config('ramadan.ends_at'));
+    $starts = $season['starts'];
+    $ends = $season['ends'];
 
     // How many nights "remaining" covers depends on today's date — computed
     // once, server-side, so the JS never has to reason about "today" itself.
@@ -35,13 +36,15 @@
     // can't skip specific dates), so "Odd Nights" covers the full 21st-29th
     // span (9 nights) once Recurring is selected instead of just the 5 —
     // every other duration already is a continuous range, so it's unchanged.
+    // UK: daily gifts are Direct Debit payments on the exact nights, so "Odd Nights" really is just those 5.
+    $exactNights = region('code') === 'GB' && config('services.gocardless.mode') === 'on' && config('services.gocardless.token');
     $lastTenStart = $ends->copy()->subDays(9);
     $oddRecurStart = $starts->copy()->addDays(20); // 21st night
     $oddRecurEnd = $starts->copy()->addDays(28); // 29th night
     $durations = array_values(array_filter([
         ['key' => '30', 'label' => '30 Days', 'nights' => $nights, 'range' => $starts->format('j M').' to '.$ends->format('j M'), 'recurNights' => $nights, 'recurRange' => $starts->format('j M').' to '.$ends->format('j M')],
         ['key' => 'last10', 'label' => 'Last 10 Days', 'nights' => 10, 'range' => $lastTenStart->format('j M').' to '.$ends->format('j M'), 'recurNights' => 10, 'recurRange' => $lastTenStart->format('j M').' to '.$ends->format('j M')],
-        ['key' => 'odd', 'label' => 'Odd Nights', 'nights' => 5, 'range' => '21st, 23rd, 25th, 27th & 29th', 'recurNights' => (int) $oddRecurStart->diffInDays($oddRecurEnd) + 1, 'recurRange' => $oddRecurStart->format('j M').' to '.$oddRecurEnd->format('j M')],
+        ['key' => 'odd', 'label' => 'Odd Nights', 'nights' => 5, 'range' => '21st, 23rd, 25th, 27th & 29th ('.$starts->copy()->addDays(20)->format('j M').' to '.$starts->copy()->addDays(28)->format('j M').')', 'recurNights' => $exactNights ? 5 : (int) $oddRecurStart->diffInDays($oddRecurEnd) + 1, 'recurRange' => $exactNights ? '21st, 23rd, 25th, 27th & 29th ('.$oddRecurStart->format('j M').' to '.$oddRecurEnd->format('j M').')' : $oddRecurStart->format('j M').' to '.$oddRecurEnd->format('j M')],
         $remainingNights > 0 ? ['key' => 'remaining', 'label' => 'Remaining Nights', 'nights' => $remainingNights, 'range' => ($today->lt($starts) ? $starts : $today)->format('j M').' to '.$ends->format('j M'), 'recurNights' => $remainingNights, 'recurRange' => ($today->lt($starts) ? $starts : $today)->format('j M').' to '.$ends->format('j M')] : null,
     ]));
 
@@ -71,6 +74,7 @@
                   class="mt-10 grid items-start gap-8 lg:grid-cols-2 lg:gap-10">
                 @csrf
                 <input type="hidden" name="frequency" data-rg-frequency-input value="one-off">
+                <input type="hidden" name="schedule" data-rg-schedule-input value="">
                 <input type="hidden" name="image" value="images/changinslives2.jpg">
                 <input type="hidden" name="cause" data-rg-cause-input value="{{ $defaultCause }} (Ramadan {{ $nights }} Nights)">
                 <input type="hidden" name="amount" data-rg-amount-input value="{{ $defaultDaily * $nights }}">
@@ -198,7 +202,11 @@
                         <p class="text-xl font-extrabold text-brand" data-rg-total>{{ region('symbol') }}0.00</p>
                     </div>
                     <p class="mt-2 hidden text-xs leading-relaxed text-gray-500" data-rg-recur-note>
-                        PayPal will automatically take this each day until you cancel — you can cancel any time.
+                        @if ($exactNights)
+                            A Direct Debit payment is taken on each night of the period you chose, then it stops by itself — you can cancel any time.
+                        @else
+                            PayPal will automatically take this each day until you cancel — you can cancel any time.
+                        @endif
                     </p>
 
                     {{-- Continue --}}

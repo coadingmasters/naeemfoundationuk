@@ -177,7 +177,11 @@
                                     <p class="font-semibold">Regular gifts by Direct Debit</p>
                                     <ul class="mt-2 space-y-1">
                                         @foreach ($directDebitLines as $dl)
-                                            <li><strong>{{ $dl['cause'] }}</strong> &mdash; {{ money(\App\Support\DonationCart::lineSubtotal($dl)) }} every {{ $dd[$dl['frequency']] ?? 'month' }}, until you cancel</li>
+                                            @if (($dl['frequency'] ?? '') === 'daily' && ! empty($dl['schedule']))
+                                                <li><strong>{{ $dl['cause'] }}</strong> &mdash; {{ money(\App\Support\DonationCart::lineSubtotal($dl)) }} a night. {{ \App\Support\Seasons::note($dl['schedule']) }}</li>
+                                            @else
+                                                <li><strong>{{ $dl['cause'] }}</strong> &mdash; {{ money(\App\Support\DonationCart::lineSubtotal($dl)) }} every {{ $dd[$dl['frequency']] ?? 'month' }}, until you cancel</li>
+                                            @endif
                                         @endforeach
                                     </ul>
                                     @if (($oneOffPart ?? 0) > 0)

@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\OrphanController as AdminOrphanController;
 use App\Http\Controllers\Admin\PageHeroController;
 use App\Http\Controllers\Admin\PageVideoController;
+use App\Http\Controllers\Admin\SeasonController;
 use App\Http\Controllers\Admin\ProductController as AdminProductController;
 use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\AnnualReportController;
@@ -258,6 +259,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::resource('products', AdminProductController::class)
             ->except(['show']);
+
+        // When Ramadan / Dhul Hijjah start (drives the giving pages and the Direct Debit payment dates).
+        Route::get('seasons', [SeasonController::class, 'edit'])->name('seasons.edit');
+        Route::put('seasons', [SeasonController::class, 'update'])->name('seasons.update');
 
         // Donations taken through the website (read + detail + delete + export).
         Route::get('donations', [AdminDonationController::class, 'index'])->name('donations.index');

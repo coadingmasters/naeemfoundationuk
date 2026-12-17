@@ -188,8 +188,10 @@ class PayPal
      * amount every period. Plans are cached in paypal_plans (scoped by mode)
      * and reused.
      */
-    public function ensureRecurringPlan(float $amount, string $currency, string $interval = 'MONTH', float $setupFee = 0): string
+    public function ensureRecurringPlan(float $amount, string $currency, string $interval = 'MONTH', float $setupFee = 0, int $totalCycles = 0): string
     {
+        // 0 = until the donor cancels; a number = it stops by itself after that many billings.
+        $totalCycles = max(0, $totalCycles);
         $amount = round($amount, 2);
         // One-off gifts in the same basket: charged once, at sign-up, never repeated.
         $setupFee = max(0, round($setupFee, 2));
@@ -204,6 +206,7 @@ class PayPal
             ->where('amount', $amount)
             ->where('interval', $interval)
             ->where('setup_fee', $setupFee)
+            ->where('total_cycles', $totalCycles)
             ->first();
 
         if ($existing) {
@@ -214,14 +217,14 @@ class PayPal
 
         $res = $this->request()->post($this->cfg['base_url'].'/v1/billing/plans', [
             'product_id' => $productId,
-            'name' => $word.' gift '.$currency.' '.number_format($amount, 2).($setupFee > 0 ? ' + one-off '.number_format($setupFee, 2) : ''),
+            'name' => $word.' gift '.$currency.' '.number_format($amount, 2).($totalCycles > 0 ? ' x '.$totalCycles : '').($setupFee > 0 ? ' + one-off '.number_format($setupFee, 2) : ''),
             'description' => $word.' recurring donation of '.$currency.' '.number_format($amount, 2),
             'status' => 'ACTIVE',
             'billing_cycles' => [[
                 'frequency' => ['interval_unit' => $interval, 'interval_count' => 1],
                 'tenure_type' => 'REGULAR',
                 'sequence' => 1,
-                'total_cycles' => 0, // 0 = until cancelled
+                'total_cycles' => $totalCycles, // 0 = until cancelled
                 'pricing_scheme' => [
                     'fixed_price' => [
                         'value' => number_format($amount, 2, '.', ''),
@@ -253,6 +256,7 @@ class PayPal
             'amount' => $amount,
             'interval' => $interval,
             'setup_fee' => $setupFee,
+            'total_cycles' => $totalCycles,
             'product_id' => $productId,
             'plan_id' => $planId,
         ]);

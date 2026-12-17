@@ -62,6 +62,9 @@
                             @if (isset($freqWord[$item['frequency'] ?? '']))
                                 <span style="display:inline-block; margin-left:4px; padding:1px 7px; border-radius:10px; background-color:#f6e8ec; color:#740a2e; font-size:11px; font-weight:600;">{{ $freqWord[$item['frequency']] }}</span>
                             @endif
+                            @if (! empty($item['schedule_note']))
+                                <div style="margin-top:3px; font-size:12px; color:#6b7280;">{{ $item['schedule_note'] }}</div>
+                            @endif
                         </td>
                         <td style="padding:11px 0; border-bottom:1px solid #f0ece6; font-size:14px; text-align:right; color:#122d3c; white-space:nowrap;">
                             {{ $money(($item['amount'] ?? 0) * ($item['qty'] ?? 1)) }}
@@ -101,7 +104,21 @@
         </tr>
     @endif
 
-    @if ($isRecurring)
+    @php $hasSchedule = collect($items)->contains(fn ($i) => ! empty($i['schedule_note'])); @endphp
+    @if ($hasSchedule)
+        <tr>
+            <td style="padding-top:16px;">
+                <p style="margin:0; font-size:13px; line-height:1.6; color:#4b5563;">
+                    <strong style="color:#122d3c;">About your scheduled gift:</strong> a Direct Debit payment is taken for each night listed above, on those dates
+                    (weekend nights are collected on the next working day), and nothing is taken after the last night.
+                    Your first payment is normally taken within 3 to 5 working days; GoCardless, who collect it for us, will email you your Direct Debit confirmation.
+                    You can stop it at any time from My Account on our website, through your bank, or by contacting us.
+                </p>
+            </td>
+        </tr>
+    @endif
+
+    @if ($isRecurring && ! $hasSchedule)
         <tr>
             <td style="padding-top:16px;">
                 <p style="margin:0; font-size:13px; line-height:1.6; color:#4b5563;">

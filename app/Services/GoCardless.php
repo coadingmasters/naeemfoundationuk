@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Support\DonationCart;
+use App\Support\Seasons;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -59,7 +60,11 @@ class GoCardless
         }
 
         foreach (DonationCart::recurringLines() as $line) {
-            if (! isset(self::INTERVALS[$line['frequency'] ?? ''])) {
+            $supported = isset(self::INTERVALS[$line['frequency'] ?? ''])
+                // A Ramadan / Dhul Hijjah daily gift is a dated schedule of payments, which GoCardless can do.
+                || (($line['frequency'] ?? '') === 'daily' && Seasons::usable($line['schedule'] ?? null));
+
+            if (! $supported) {
                 return false;
             }
         }
@@ -165,6 +170,39 @@ class GoCardless
         return $res['payments'] ?? [];
     }
 
+    /**
+     * Dated payments on the mandate (Ramadan / Dhul Hijjah nights): one payment per charge date,
+     * and nothing after the last one. $key makes a retry safe.
+     *
+     * @param  array<int, array{date: string, pence: int}>  $instalments
+     * @return array<string, mixed> The GoCardless instalment schedule.
+     */
+    public function createInstalmentSchedule(string $mandateId, string $name, array $instalments, string $reference, string $key): array
+    {
+        $res = $this->post('/instalment_schedules/create_with_dates', ['instalment_schedules' => [
+            'name' => mb_substr($name, 0, 100),
+            'total_amount' => array_sum(array_column($instalments, 'pence')),
+            'currency' => 'GBP',
+            'instalments' => array_map(fn ($i) => ['charge_date' => $i['date'], 'amount' => $i['pence']], $instalments),
+            'links' => ['mandate' => $mandateId],
+            'metadata' => ['reference' => $reference],
+        ]], $key);
+
+        return $res['instalment_schedules'] ?? [];
+    }
+
+    /** The earliest date a payment on this mandate can be collected (YYYY-MM-DD), or null if unknown. */
+    public function nextPossibleChargeDate(string $mandateId): ?string
+    {
+        try {
+            $date = $this->get('/mandates/'.rawurlencode($mandateId))['mandates']['next_possible_charge_date'] ?? null;
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return is_string($date) && $date !== '' ? $date : null;
+    }
+
     /** @return array<string, mixed> */
     public function getSubscription(string $subscriptionId): array
     {
@@ -175,7 +213,7 @@ class GoCardless
     public function cancelSubscription(string $subscriptionId): bool
     {
         try {
-            $res = $this->client()->post($this->baseUrl().'/subscriptions/'.rawurlencode($subscriptionId).'/actions/cancel', ['data' => new \stdClass]);
+            $res = $this->client()->post($this->baseUrl().$this->resourcePath($subscriptionId).'/actions/cancel', ['data' => new \stdClass]);
         } catch (\Throwable $e) {
             Log::error('GoCardless cancel subscription failed', ['subscription' => $subscriptionId, 'error' => $e->getMessage()]);
 
@@ -218,9 +256,19 @@ class GoCardless
         return (int) round($amount * 100);
     }
 
+    /** A dated schedule has an id starting "IS", a regular gift "SB". */
+    private function resourcePath(string $id): string
+    {
+        return (str_starts_with($id, 'IS') ? '/instalment_schedules/' : '/subscriptions/').rawurlencode($id);
+    }
+
     private function alreadyEnded(string $subscriptionId): bool
     {
         try {
+            if (str_starts_with($subscriptionId, 'IS')) {
+                return in_array($this->get($this->resourcePath($subscriptionId))['instalment_schedules']['status'] ?? '', ['cancelled', 'completed'], true);
+            }
+
             return in_array($this->getSubscription($subscriptionId)['status'] ?? '', ['cancelled', 'finished'], true);
         } catch (\Throwable) {
             return false;

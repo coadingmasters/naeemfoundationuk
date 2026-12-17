@@ -62,9 +62,9 @@ class SplitSubscriptionsTest extends TestCase
 
         $this->mock(PayPal::class, function (MockInterface $m) {
             // 1st: the monthly gift, carrying the £10 one-off as the setup fee.
-            $m->shouldReceive('ensureRecurringPlan')->once()->with(5.0, 'GBP', 'MONTH', 10.0)->andReturn('P-MONTHLY');
+            $m->shouldReceive('ensureRecurringPlan')->once()->with(5.0, 'GBP', 'MONTH', 10.0, 0)->andReturn('P-MONTHLY');
             // 2nd: the weekly gift, no setup fee.
-            $m->shouldReceive('ensureRecurringPlan')->once()->with(3.0, 'GBP', 'WEEK', 0.0)->andReturn('P-WEEKLY');
+            $m->shouldReceive('ensureRecurringPlan')->once()->with(3.0, 'GBP', 'WEEK', 0.0, 0)->andReturn('P-WEEKLY');
             $m->shouldReceive('getSubscription')->with('I-MONTHLY')->andReturn(['plan_id' => 'P-MONTHLY', 'status' => 'ACTIVE']);
             $m->shouldReceive('getSubscription')->with('I-WEEKLY')->andReturn(['plan_id' => 'P-WEEKLY', 'status' => 'ACTIVE']);
         });

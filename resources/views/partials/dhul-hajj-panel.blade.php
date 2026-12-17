@@ -4,13 +4,14 @@
      chrome matches partials/donate-panel / partials/qurbani-panel.
      Params: $image (from donate-hero) --}}
 @php
-    $nights = (int) config('dhul-hajj.nights');
+    $season = \App\Support\Seasons::window('dhul-hajj');
+    $nights = $season['nights'];
     $amounts = config('dhul-hajj.amounts');
     $popular = config('dhul-hajj.popular');
     $defaultDaily = (float) config('dhul-hajj.default_daily');
 
-    $starts = \Illuminate\Support\Carbon::parse(config('dhul-hajj.starts_at'));
-    $ends = \Illuminate\Support\Carbon::parse(config('dhul-hajj.ends_at'));
+    $starts = $season['starts'];
+    $ends = $season['ends'];
 
     // Before Dhul Hijjah starts this is the full 10 nights; after it ends, 0
     // (the option is hidden below since there's nothing left to schedule).
@@ -25,6 +26,7 @@
     @csrf
     <input type="hidden" name="image" value="{{ $image }}">
     <input type="hidden" name="frequency" data-dhj-frequency-input value="one-off">
+    <input type="hidden" name="schedule" data-dhj-schedule-input value="">
     <input type="hidden" name="amount" data-dhj-amount value="{{ $defaultDaily * $nights }}">
     <input type="hidden" name="cause" data-dhj-cause-input value="Dhul Hajj (10 Nights)">
 
@@ -70,7 +72,7 @@
     </div>
 
     <p class="mt-3 hidden text-xs leading-relaxed text-gray-500" data-dhj-recur-note>
-        PayPal will automatically take this each day until you cancel — you can cancel any time.
+        Taken each night of the chosen period and then it stops by itself — you can cancel any time.
     </p>
 
     <button type="submit" class="btn-navy mt-5 w-full py-3">
@@ -92,6 +94,7 @@
 
         const amountInput = form.querySelector('[data-dhj-amount]');
         const frequencyInput = form.querySelector('[data-dhj-frequency-input]');
+        const scheduleInput = form.querySelector('[data-dhj-schedule-input]');
         const causeInput = form.querySelector('[data-dhj-cause-input]');
         const dailyWrap = form.querySelector('[data-dhj-daily]');
         const customWrap = form.querySelector('[data-dhj-custom]');
@@ -114,6 +117,8 @@
 
         const render = () => {
             if (frequencyInput) frequencyInput.value = freq;
+            // A daily gift for the 10 nights (or the nights left) is a dated schedule; the server works out the dates.
+            if (scheduleInput) scheduleInput.value = freq === 'daily' && mode !== 'custom' ? `dhul-hajj:${mode}` : '';
             if (recurNoteEl) recurNoteEl.classList.toggle('hidden', freq !== 'daily');
 
             if (mode === 'custom') {

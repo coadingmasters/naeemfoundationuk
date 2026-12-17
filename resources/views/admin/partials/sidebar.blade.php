@@ -55,6 +55,12 @@
             'icon' => '<path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 22l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z" stroke-linecap="round" stroke-linejoin="round"/>',
         ],
         [
+            'label' => 'Ramadan & Hajj dates',
+            'route' => 'admin.seasons.edit',
+            'active' => request()->routeIs('admin.seasons.*'),
+            'icon' => '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" stroke-linecap="round" stroke-linejoin="round"/>',
+        ],
+        [
             'label' => 'Orders',
             'route' => 'admin.orders.index',
             'active' => request()->routeIs('admin.orders.*'),

@@ -7,6 +7,7 @@ use App\Models\Donation;
 use App\Services\CrmDonations;
 use App\Services\GoCardless;
 use App\Support\DonationCart;
+use App\Support\Seasons;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -121,19 +122,20 @@ class GoCardlessController extends Controller
             $amount = DonationCart::lineRecurringAmount($line, $coverFee);
 
             try {
-                $subscription = $this->gocardless->createSubscription(
-                    $mandate,
-                    $amount,
-                    (string) $line['frequency'],
-                    (string) $line['cause'],
-                    $rowReference,
-                    'nf-sub-'.$pending['billing_request'].'-'.$line['id'],
-                );
+                $gift = ($line['frequency'] ?? '') === 'daily' && ! empty($line['schedule'])
+                    ? $this->startSchedule($mandate, $line, $amount, $rowReference, $pending['billing_request'])
+                    : $this->startSubscription($mandate, $line, $amount, $rowReference, $pending['billing_request']);
             } catch (Throwable $e) {
                 $failed++;
-                Log::error('GoCardless subscription not created', ['reference' => $rowReference, 'error' => $e->getMessage()]);
+                Log::error('GoCardless gift not created', ['reference' => $rowReference, 'error' => $e->getMessage()]);
 
                 continue;
+            }
+
+            $subscription = $gift['resource'];
+
+            if (! empty($gift['note'])) {
+                $line['schedule_note'] = $gift['note'];
             }
 
             // The basket's one-off gifts are taken once, with the first regular gift that went through.
@@ -158,15 +160,20 @@ class GoCardlessController extends Controller
             }
 
             $rowItems = $oneOff > 0 ? array_merge($oneOffItems, [$line]) : [$line];
-            $subtotal = round(array_sum(array_map(fn ($i) => DonationCart::lineSubtotal($i), $rowItems)), 2);
+            // A dated schedule is charged once per night, so its line counts as many times as there are nights.
+            $subtotal = round(array_sum(array_map(
+                fn ($i) => DonationCart::lineSubtotal($i) * (($i['id'] ?? null) === $line['id'] ? $gift['units'] : 1),
+                $rowItems,
+            )), 2);
             $summary = [
                 'items' => $rowItems,
                 'subtotal' => $subtotal,
                 'fee' => $coverFee ? round($subtotal * DonationCart::FEE_RATE, 2) : 0.0,
-                'total' => round($amount + $oneOff, 2),
+                // A dated schedule commits the donor to all its nights; a regular gift to one period.
+                'total' => round($gift['total'] + $oneOff, 2),
             ];
 
-            $nextCharge = $subscription['upcoming_payments'][0]['charge_date'] ?? ($subscription['start_date'] ?? null);
+            $nextCharge = $gift['next'];
 
             try {
                 $this->saveRow($donation, $step, $rowReference, $summary, $amount, (string) $line['frequency'], $subscription, $nextCharge, $coverFee, $paymentId);
@@ -209,6 +216,76 @@ class GoCardlessController extends Controller
         ]]);
 
         return redirect()->route('donate.thank-you');
+    }
+
+    /**
+     * A weekly / monthly / yearly gift: one GoCardless subscription.
+     *
+     * @param  array<string, mixed>  $line
+     * @return array{resource: array<string, mixed>, next: ?string, total: float, note: ?string, units: int}
+     */
+    private function startSubscription(string $mandate, array $line, float $amount, string $rowReference, string $billingRequest): array
+    {
+        $subscription = $this->gocardless->createSubscription(
+            $mandate,
+            $amount,
+            (string) $line['frequency'],
+            (string) $line['cause'],
+            $rowReference,
+            'nf-sub-'.$billingRequest.'-'.$line['id'],
+        );
+
+        return [
+            'resource' => $subscription,
+            'next' => $subscription['upcoming_payments'][0]['charge_date'] ?? ($subscription['start_date'] ?? null),
+            'total' => $amount,
+            'note' => null,
+            'units' => 1,
+        ];
+    }
+
+    /**
+     * A Ramadan / Dhul Hijjah gift: one payment per night on the dates the admin set, and nothing after the
+     * last one. The dates come from the server's season settings, never from the browser.
+     *
+     * @param  array<string, mixed>  $line
+     * @return array{resource: array<string, mixed>, next: ?string, total: float, note: ?string, units: int}
+     */
+    private function startSchedule(string $mandate, array $line, float $perNight, string $rowReference, string $billingRequest): array
+    {
+        [$season, $duration] = Seasons::parseSchedule($line['schedule']) ?? throw new \RuntimeException('Unknown giving schedule.');
+
+        // Never charge for a season that has already finished (nights that are only partly gone are collected with the first payment).
+        if (! Seasons::usable($line['schedule'])) {
+            throw new \RuntimeException('That giving period has already ended.');
+        }
+
+        $earliest = Carbon::parse($this->gocardless->nextPossibleChargeDate($mandate) ?? Carbon::today()->addDays(5)->toDateString());
+        $instalments = Seasons::instalments(Seasons::dates($season, $duration), $this->gocardless->pence($perNight), $earliest);
+
+        if ($instalments === []) {
+            throw new \RuntimeException('That giving period has already ended.');
+        }
+
+        $schedule = $this->gocardless->createInstalmentSchedule(
+            $mandate,
+            (string) $line['cause'],
+            $instalments,
+            $rowReference,
+            'nf-sched-'.$billingRequest.'-'.$line['id'],
+        );
+
+        if (empty($schedule['id'])) {
+            throw new \RuntimeException('GoCardless did not create the schedule.');
+        }
+
+        return [
+            'resource' => ['id' => $schedule['id'], 'status' => 'active'],
+            'next' => $instalments[0]['date'],
+            'total' => round(array_sum(array_column($instalments, 'pence')) / 100, 2),
+            'note' => Seasons::note($line['schedule']),
+            'units' => (int) round(array_sum(array_column($instalments, 'pence')) / max(1, $this->gocardless->pence($perNight))),
+        ];
     }
 
     /** The first gift fills the donation row made at checkout; later ones get a row of their own. */
@@ -284,7 +361,7 @@ class GoCardlessController extends Controller
     {
         $type = (string) ($event['resource_type'] ?? '');
         $action = (string) ($event['action'] ?? '');
-        $subscriptionId = (string) ($event['links']['subscription'] ?? '');
+        $subscriptionId = (string) ($event['links']['subscription'] ?? $event['links']['instalment_schedule'] ?? '');
 
         if ($subscriptionId === '') {
             return;
@@ -294,7 +371,7 @@ class GoCardlessController extends Controller
             Log::warning('GoCardless payment failed', ['subscription' => $subscriptionId, 'cause' => $event['details']['cause'] ?? null]);
         }
 
-        if (! in_array($type, ['subscriptions', 'payments'], true)) {
+        if (! in_array($type, ['subscriptions', 'payments', 'instalment_schedules'], true)) {
             return;
         }
 
@@ -304,8 +381,16 @@ class GoCardlessController extends Controller
             return;
         }
 
+        // A dated schedule that has run to its last night simply finished: keep it as a completed gift.
+        if ($type === 'instalment_schedules' && $action === 'completed') {
+            $donation->fill(['subscription_status' => 'COMPLETED', 'status' => 'paid'])->save();
+
+            return;
+        }
+
         $status = match (true) {
             $type === 'subscriptions' && in_array($action, ['cancelled', 'finished', 'customer_approval_denied'], true) => strtoupper($action),
+            $type === 'instalment_schedules' && in_array($action, ['cancelled', 'errored', 'creation_failed'], true) => strtoupper($action),
             default => null,
         };
 
@@ -323,6 +408,10 @@ class GoCardlessController extends Controller
         }
 
         // Anything else (a payment collected, one created, approval granted): refresh the next payment date.
+        if (str_starts_with($subscriptionId, 'IS') || $type === 'instalment_schedules') {
+            return;
+        }
+
         $subscription = $this->gocardless->getSubscription($subscriptionId);
         $next = $subscription['upcoming_payments'][0]['charge_date'] ?? null;
 
