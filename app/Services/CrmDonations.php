@@ -117,6 +117,12 @@ class CrmDonations
         return $campaign;
     }
 
+    /** The campaign id in the CRM branch of this currency (each branch has its own ids; unlisted = same id). */
+    public function branchCampaignId(string $ukId, string $currency): string
+    {
+        return config('crm.branch_campaigns.'.strtoupper($currency).'.'.$ukId) ?? $ukId;
+    }
+
     /** Scheduled giving ("Zakat (Every Friday)") keeps the type of the cause that was scheduled. */
     private function scheduledType(string $needle): string
     {
@@ -146,7 +152,7 @@ class CrmDonations
      */
     public function buildPayload(array $donor, array $items, string $reference, string $country, string $currency, string $paymentId, ?CarbonInterface $paidAt = null): array
     {
-        $lines = array_values($this->mergeLines($items));
+        $lines = array_values($this->mergeLines($items, $currency));
         $recurring = count(array_filter($lines, fn ($l) => $l['frequency'] !== 'OneTime'));
 
         $rows = [];
@@ -190,7 +196,7 @@ class CrmDonations
      *
      * @throws CrmException
      */
-    private function mergeLines(array $items): array
+    private function mergeLines(array $items, string $currency = 'GBP'): array
     {
         $lines = [];
         foreach ($items as $item) {
@@ -201,6 +207,7 @@ class CrmDonations
             }
 
             $campaign = $this->campaignForItem($item);
+            $campaign['id'] = $this->branchCampaignId($campaign['id'], $currency);
             $key = $campaign['id'].'|'.$campaign['type'].'|'.$frequency;
 
             $lines[$key]['campaignId'] = $campaign['id'];
@@ -306,10 +313,10 @@ class CrmDonations
      * @param  array<int, array<string, mixed>>  $items  DonationCart items.
      * @return array<int, string>
      */
-    public function subscriptionReferences(array $items, string $subscriptionId): array
+    public function subscriptionReferences(array $items, string $subscriptionId, string $currency = 'GBP'): array
     {
         try {
-            $lines = array_values($this->mergeLines($items));
+            $lines = array_values($this->mergeLines($items, $currency));
         } catch (CrmException) {
             return [];
         }
@@ -340,7 +347,7 @@ class CrmDonations
                 return;
             }
 
-            $refs = $this->subscriptionReferences((array) $donation->items, (string) $donation->subscription_id);
+            $refs = $this->subscriptionReferences((array) $donation->items, (string) $donation->subscription_id, $currency);
 
             if ($refs === []) {
                 $refs = [(string) $donation->subscription_id];

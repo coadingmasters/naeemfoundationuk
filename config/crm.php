@@ -49,6 +49,51 @@ return [
     // For scheduled giving ("Zakat (Every Friday)"): the cause word -> donation type.
     'schedule_types' => ['zakat' => 'Zakat', 'sadaqah' => 'Sadaqah', 'education' => 'Education'],
 
+    /*
+    | Each CRM branch has its OWN campaign ids. The rules above hold the UK (GBP)
+    | ids; for any other branch the UK id found by the rules is translated here
+    | (UK id => that branch's id). A currency without an entry here uses the UK ids.
+    | The CRM has no "Where Most Needed" campaign for Canada, so anything unmatched
+    | goes to Canada's Sadaqah campaign.
+    */
+    'branch_campaigns' => [
+        'CAD' => [
+            '264563b6-6e0b-4a7f-b5e3-5ea7526766e3' => 'fe9d37a4-b79e-4047-b01e-f5941e7bea5f', // Friday Giving
+            '41ee9588-df9e-4d18-8770-76513400d842' => 'a1e2a35a-a3ab-4098-b138-edd2d354722a', // Daily Giving
+            'dfb26e6e-87b6-4c31-9ab2-7f6a02ed7091' => '6254c2d1-57be-4a23-96ef-f17a9768a3f8', // Monthly Giving
+            'c8e39cde-52b9-4f57-a7a9-7c5636a2828d' => '0584868d-3420-49e2-8d4b-59ba65ffb720', // Ramadan Giving
+            '1b3d41d6-764a-40ed-90b6-88e2a20cef62' => 'dd197538-1766-4b02-bea2-161fe410c962', // Dhul Hajj Giving
+            '9cffd318-5f82-430e-9e54-49bdfb813edd' => 'f0ef1ce0-f5cb-4517-88ea-45fd34ce97eb', // Dhul Hajj
+            'dfb57345-235f-41aa-ad5e-6bdf9eb8852c' => '943bef35-4b7e-43f9-bb18-5b1221bab29f', // Hajj 2027
+            '647d7f7a-0536-4022-9d04-60e84ac73d6f' => 'f49f9fdf-2d37-4965-aeb6-1c1a6e6a6705', // Ramadan Calendar
+            'e7618f81-853f-40d3-b0c1-fb377e107ffe' => 'cb1dd78c-0bee-49bb-80f2-b4de50986c4b', // Ramadan Food Bags
+            '89bb2a73-4696-4047-b78a-25a81a26457b' => '62c0ee61-bece-491b-b9e1-8d61fecd4dec', // Zakat Calculator
+            'b40569dc-f697-4842-b8a9-f2fd245b449a' => '585b5d0d-b492-4780-8cb9-d98e7b81f6c2', // Zakat ul Fitr
+            '3ff3de40-d9c7-4845-8865-aec974a934c8' => '43a0cad1-8130-4d4d-80ef-ac1ddd510ac2', // Eid Gifts
+            'e1f07166-59f6-4797-9bd1-0d597b0aff74' => '5f6ab11d-624b-4fbe-8d6a-d66be8d15ce4', // Zakat
+            '1afb59b9-be22-4063-a6a3-b136ee15e0c1' => '7d696a92-274a-4613-a4d6-96d1f59927e4', // Sadaqah Jariyah
+            '9f4793cc-9ed1-4f62-bf4b-c33f022d57c1' => '745b7294-5930-40f0-90f5-143d81c5d54a', // Sadaqah
+            '6d50093d-7d09-4490-9ab6-8c6d5a13e4a4' => '8e30d4f8-9bd7-43ab-b704-854cf9d23181', // Lillah
+            'd62dccf2-bf70-488b-a39f-73852aadeea8' => '74c91a9b-9f1d-4dd4-865a-32142443e052', // Aqiqah
+            '79ef0e31-b511-4092-93ac-55d049171ae3' => 'c944f04e-03d1-4878-9ca4-29a2939ba542', // Qurbani
+            '247c2c21-72a2-4354-8c3c-8345264d5f3d' => '5958b838-f0db-4fd9-a860-a7221c196ef0', // Kaffarah
+            '7252a505-4c3b-46e5-9c87-b214af9348e9' => '24f18147-d8f3-49c5-a174-5b71b77b6bb4', // Fidya
+            '1f5776f6-8c19-4406-915f-aced73b5728b' => '982865fb-67c4-4fb6-90a4-6d98a08e994f', // Seher & Iftar
+            'd9e4a723-fe95-4289-9854-73cbb4b35514' => 'f10ada4b-9cc8-4cff-ae07-a5cb66a81e04', // Hostel for Students / Orphans
+            '67d407be-9e57-4f33-a8b2-474b43913bd2' => 'bdcfc6ca-3367-4e4b-9931-f58c8ca43f9f', // Widows
+            '88c7887f-e1b3-453f-a8eb-08e8e96dd863' => 'ef7b7f00-c071-46e3-b1d8-4a4df156496e', // Orphans Sponsorships
+            'c47c0f54-e2aa-4043-b647-fb4b316ec520' => 'abe88c81-7c9f-40b1-bb75-8e6057465bbd', // Sustainable Livelihood
+            'a23b59cc-e7f9-4455-a50b-966dd708ba7f' => '94ecf209-09f4-4451-b468-1fbc5a229d18', // Prosthetic Limb
+            'e82047eb-c1e5-4dc9-9687-a693c3c72f1b' => '6d7901b2-43be-4b0b-812b-6fe5490eaf8b', // Clean Water
+            '876082d6-1ea5-46e8-b351-7ec02537ff96' => 'b470de75-11df-4b53-88f9-8726fd9f6124', // Cambodia Education & Welfare
+            '45dd7eec-d65a-4de3-8378-8aec026ed8be' => '394cfc49-9f03-413c-98ac-901986d44f06', // Food Appeal
+            'f2e2fc87-4ac0-436a-951d-0ce8ec9785fb' => '1b2dcfa1-e34a-4f0e-bb18-37aa22b94326', // Food & Sustenance
+            'cab69d92-4908-4e4d-b76b-76d4c5020866' => 'aee467fe-4129-4a74-8655-818112e319d9', // Healthcare
+            '71369324-566b-42b7-89ce-552d76537367' => 'b4968b27-f081-40d9-b9d3-77e729b460aa', // Education Sponsorships
+            'fedd5b15-da2b-4b96-b5ff-91c8257293f0' => '745b7294-5930-40f0-90f5-143d81c5d54a', // Where Most Needed -> Sadaqah
+        ],
+    ],
+
     'campaigns' => [
         // Scheduled giving pages (Friday / Daily / Monthly / Ramadan) — the schedule decides the campaign.
         ['match' => ['friday giving', 'every friday'], 'id' => '264563b6-6e0b-4a7f-b5e3-5ea7526766e3', 'type' => null], // Friday Giving

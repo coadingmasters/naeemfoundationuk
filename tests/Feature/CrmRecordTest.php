@@ -325,4 +325,42 @@ class CrmRecordTest extends TestCase
         $this->assertSame(['I-SUB1-1', 'I-SUB1-2'], $crm->subscriptionReferences($two, 'I-SUB1'));
         $this->assertSame([], $crm->subscriptionReferences([['cause' => 'Zakat', 'amount' => 5, 'qty' => 1, 'frequency' => 'one-off']], 'I-SUB1'));
     }
+
+    public function test_canada_uses_its_own_campaign_ids_and_uk_is_unchanged(): void
+    {
+        $items = [['cause' => 'Zakat', 'amount' => 20, 'qty' => 1, 'frequency' => 'one-off']];
+        $donor = ['first_name' => 'Jane', 'last_name' => 'Doe', 'email' => 'jane@example.com'];
+
+        $uk = (new CrmDonations)->buildPayload($donor, $items, 'NF-1', 'United Kingdom', 'GBP', 'PAY1');
+        $ca = (new CrmDonations)->buildPayload($donor, $items, 'NF-1', 'Canada', 'CAD', 'PAY1');
+
+        $this->assertSame('e1f07166-59f6-4797-9bd1-0d597b0aff74', $uk['items'][0]['campaignId']);
+        $this->assertSame('5f6ab11d-624b-4fbe-8d6a-d66be8d15ce4', $ca['items'][0]['campaignId']);
+        $this->assertSame('Zakat', $ca['items'][0]['donationType']);
+    }
+
+    public function test_canada_unmatched_cause_goes_to_its_sadaqah_campaign(): void
+    {
+        $ca = (new CrmDonations)->buildPayload(
+            ['first_name' => 'Jane', 'last_name' => 'Doe', 'email' => 'jane@example.com'],
+            [['cause' => 'Something else', 'amount' => 5, 'qty' => 1, 'frequency' => 'one-off']],
+            'NF-2', 'Canada', 'CAD', 'PAY2'
+        );
+
+        $this->assertSame('745b7294-5930-40f0-90f5-143d81c5d54a', $ca['items'][0]['campaignId']);
+    }
+
+    public function test_every_canada_campaign_id_is_a_valid_unique_uuid_for_a_known_uk_campaign(): void
+    {
+        $map = config('crm.branch_campaigns.CAD');
+        $uk = array_merge(array_column(config('crm.campaigns'), 'id'), [config('crm.default_campaign')]);
+
+        foreach ($map as $ukId => $caId) {
+            $this->assertContains($ukId, $uk, "Unknown UK campaign $ukId");
+            $this->assertMatchesRegularExpression('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $caId);
+        }
+
+        $this->assertCount(count($uk), array_unique($uk), 'duplicate uk');
+        $this->assertSame(count($uk), count(array_intersect(array_keys($map), $uk)), 'every UK campaign needs a Canada id');
+    }
 }
