@@ -63,13 +63,17 @@ class PayPalController extends Controller
             return response()->json(['error' => 'Could not reach PayPal. Please try again.'], 502);
         }
 
-        // Remember what we asked PayPal to charge so capture can verify it.
-        session(['donation.pending_payment' => [
+        // Remember what we asked PayPal to charge so capture can verify it. Every order made in this
+        // session is kept (a donor may tap Apple Pay, cancel, then use the card button), the newest also as "pending".
+        $asked = [
             'order_id' => $orderId,
             'cover_fee' => $coverFee,
             'total' => $total,
             'currency' => $currency,
-        ]]);
+        ];
+        $orders = array_slice((array) session('donation.orders', []), -9, null, true);
+        $orders[$orderId] = $asked;
+        session(['donation.pending_payment' => $asked, 'donation.orders' => $orders]);
 
         // amount + currency let the Apple/Google Pay sheets show the right total.
         return response()->json([
@@ -83,16 +87,18 @@ class PayPalController extends Controller
     public function donationCapture(Request $request): JsonResponse
     {
         $donation = session('donation');
-        $pending = session('donation.pending_payment');
 
-        if (! $donation || ! $pending) {
+        if (! $donation) {
             return response()->json(['error' => 'Your session has expired. Please start again.'], 422);
         }
 
         $orderId = (string) $request->input('order_id');
 
-        // Only ever capture the order this session actually created.
-        if ($orderId !== ($pending['order_id'] ?? null)) {
+        // Only ever capture an order this donation created: one we remember in this session, or
+        // (when the session lost track of it) one PayPal confirms was made for this very donation.
+        $pending = $this->knownDonationOrder($orderId, $donation);
+
+        if (! $pending) {
             return response()->json(['error' => 'This payment could not be verified.'], 422);
         }
 
@@ -810,6 +816,60 @@ class PayPalController extends Controller
     // ----------------------------------------------------------------- helpers
 
     /** Did PayPal capture exactly what we asked for? */
+    /**
+     * The order the donor is paying, as we asked PayPal for it, or null when it is not this donation's.
+     *
+     * @return array{order_id: string, cover_fee: bool, total: float, currency: string}|null
+     */
+    private function knownDonationOrder(string $orderId, array $donation): ?array
+    {
+        if ($orderId === '') {
+            return null;
+        }
+
+        $pending = session('donation.pending_payment');
+
+        if (($pending['order_id'] ?? null) === $orderId) {
+            return $pending;
+        }
+
+        $remembered = session('donation.orders.'.$orderId);
+
+        if (is_array($remembered)) {
+            return $remembered;
+        }
+
+        // Not in the session (two taps on different pay buttons, or a session write that was lost):
+        // ask PayPal, and accept only an unpaid order made for this donation reference and one of the two totals we can ask for.
+        try {
+            $order = $this->paypal->getOrder($orderId);
+        } catch (Throwable) {
+            return null;
+        }
+
+        $unit = $order['purchase_units'][0] ?? [];
+        $currency = (string) Country::get('currency', 'GBP');
+        $paid = (float) ($unit['amount']['value'] ?? 0);
+
+        if (($unit['custom_id'] ?? null) !== ($donation['reference'] ?? '')
+            || ($unit['amount']['currency_code'] ?? null) !== $currency
+            || ! in_array($order['status'] ?? '', ['CREATED', 'APPROVED', 'PAYER_ACTION_REQUIRED'], true)) {
+            return null;
+        }
+
+        foreach ([true, false] as $coverFee) {
+            $total = DonationCart::total($coverFee);
+
+            if ((int) round($paid * 100) === (int) round($total * 100)) {
+                Log::warning('PayPal donation order was not in the session; verified with PayPal', ['reference' => $donation['reference'], 'order' => $orderId]);
+
+                return ['order_id' => $orderId, 'cover_fee' => $coverFee, 'total' => $total, 'currency' => $currency];
+            }
+        }
+
+        return null;
+    }
+
     private function amountMatches(array $capture, float $expected, string $currency): bool
     {
         if (($capture['currency'] ?? null) !== $currency) {
