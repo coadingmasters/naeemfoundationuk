@@ -911,7 +911,9 @@ function setupVideoCards() {
 
         // Auto-play (muted) the first time the card scrolls into view — the
         // visitor still gets the controls to unmute or restart.
-        if ('IntersectionObserver' in window) {
+        if (card.dataset.autoplay === '0') {
+            // Upright Facebook reels: wait for the visitor to press play.
+        } else if ('IntersectionObserver' in window) {
             const io = new IntersectionObserver((entries) => {
                 entries.forEach((entry) => {
                     if (entry.isIntersecting) {

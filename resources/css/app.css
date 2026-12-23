@@ -946,6 +946,13 @@
     box-shadow: 0 18px 40px rgba(18, 45, 60, 0.2);
     aspect-ratio: 16 / 10;
 }
+.nf-videocard--portrait {
+    aspect-ratio: 9 / 16;
+    max-height: 80vh;
+    width: 100%;
+    max-width: 21rem;
+    margin-inline: auto;
+}
 .nf-videocard__poster {
     height: 100%;
     width: 100%;

@@ -8,9 +8,19 @@
     $v = PageVideos::resolve($videoKey ?? 'default');
     $isEmbed = VideoSource::isEmbed($v['url']);
     $src = $isEmbed ? VideoSource::embedUrl($v['url'], true) : VideoSource::playableUrl($v['url']);
+
+    // A Facebook reel is an upright (9:16) video: show it in an upright frame instead of
+    // squeezing it into the wide card, and only start it when the visitor presses play
+    // (Facebook's player is unreliable when it is started silently by scrolling).
+    $isReel = VideoSource::isFacebook($v['url']) && preg_match('#/reels?/#i', (string) $v['url']);
+
+    // Reels start on the visitor's tap, so they can play with sound (no silent autoplay).
+    if ($isReel) {
+        $src = VideoSource::embedUrl($v['url'], false).'&autoplay=1';
+    }
 @endphp
 
-<div class="nf-videocard nf-reveal" data-video-card data-embed="{{ $isEmbed ? '1' : '0' }}" data-src="{{ $src }}">
+<div class="nf-videocard nf-reveal {{ $isReel ? 'nf-videocard--portrait' : '' }}" data-video-card data-embed="{{ $isEmbed ? '1' : '0' }}" data-src="{{ $src }}" data-autoplay="{{ $isReel ? '0' : '1' }}">
     {{-- Poster --}}
     <img src="{{ asset($v['poster']) }}" alt="{{ $v['title'] }}" class="nf-videocard__poster">
     <span class="nf-videocard__veil" aria-hidden="true"></span>
