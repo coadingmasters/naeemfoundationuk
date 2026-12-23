@@ -127,7 +127,7 @@ class Seasons
                 $day = $earliest->copy();
             }
 
-            while ($day->isWeekend()) {
+            while ($day->isWeekend() || self::isBankHoliday($day)) {
                 $day->addDay();
             }
 
@@ -138,6 +138,44 @@ class Seasons
         ksort($byDay);
 
         return array_map(fn ($date, $pence) => ['date' => $date, 'pence' => $pence], array_keys($byDay), $byDay);
+    }
+
+    /** England & Wales bank holidays (no Direct Debit is collected on them). Add the next years here. */
+    private const BANK_HOLIDAYS = [
+        '2026-12-25', '2026-12-28',
+        '2027-01-01', '2027-03-26', '2027-03-29', '2027-05-03', '2027-05-31', '2027-08-30', '2027-12-27', '2027-12-28',
+        '2028-01-03', '2028-04-14', '2028-04-17', '2028-05-01', '2028-05-29', '2028-08-28', '2028-12-25', '2028-12-26',
+    ];
+
+    public static function isBankHoliday(Carbon $day): bool
+    {
+        return in_array($day->toDateString(), self::BANK_HOLIDAYS, true);
+    }
+
+    /**
+     * What will really be collected, in plain English: the first payment (which also covers any nights that
+     * have already passed) and then one payment on each working day.
+     *
+     * @param  array<int, array{date: string, pence: int}>  $instalments
+     */
+    public static function paymentPlanNote(array $instalments, int $penceEach): string
+    {
+        if ($instalments === []) {
+            return '';
+        }
+
+        $money = fn (int $p) => '£'.number_format($p / 100, 2);
+        $first = $instalments[0];
+        $last = end($instalments);
+        $text = 'Collected by Direct Debit in '.count($instalments).' payments, one on each working day. ';
+
+        $text .= $first['pence'] > $penceEach
+            ? 'The first payment, '.$money($first['pence']).' on '.Carbon::parse($first['date'])->format('j M').', covers the nights up to then. '
+            : 'The first payment is on '.Carbon::parse($first['date'])->format('j M').'. ';
+
+        $text .= 'Weekend and bank holiday nights are collected together on the next working day. Last payment '.Carbon::parse($last['date'])->format('j M Y').'.';
+
+        return $text;
     }
 
     /** "5 odd nights: 21 Mar to 29 Mar" - the plain-English note shown on receipts and in My Account. */

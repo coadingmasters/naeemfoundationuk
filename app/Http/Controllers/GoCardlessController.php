@@ -283,7 +283,7 @@ class GoCardlessController extends Controller
             'resource' => ['id' => $schedule['id'], 'status' => 'active'],
             'next' => $instalments[0]['date'],
             'total' => round(array_sum(array_column($instalments, 'pence')) / 100, 2),
-            'note' => Seasons::note($line['schedule']),
+            'note' => trim(Seasons::note($line['schedule']).'. '.Seasons::paymentPlanNote($instalments, $this->gocardless->pence($perNight))),
             'units' => (int) round(array_sum(array_column($instalments, 'pence')) / max(1, $this->gocardless->pence($perNight))),
         ];
     }

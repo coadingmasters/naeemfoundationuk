@@ -109,8 +109,8 @@
         <tr>
             <td style="padding-top:16px;">
                 <p style="margin:0; font-size:13px; line-height:1.6; color:#4b5563;">
-                    <strong style="color:#122d3c;">About your scheduled gift:</strong> a Direct Debit payment is taken for each night listed above, on those dates
-                    (weekend nights are collected on the next working day), and nothing is taken after the last night.
+                    <strong style="color:#122d3c;">About your scheduled gift:</strong> a Direct Debit payment is taken on each working day until the last night
+                    (nights that fall on a weekend or bank holiday, or that have already passed, are collected together with the next payment), and nothing is taken after the last night.
                     Your first payment is normally taken within 3 to 5 working days; GoCardless, who collect it for us, will email you your Direct Debit confirmation.
                     You can stop it at any time from My Account on our website, through your bank, or by contacting us.
                 </p>

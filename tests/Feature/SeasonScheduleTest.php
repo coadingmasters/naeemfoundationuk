@@ -103,8 +103,7 @@ class SeasonScheduleTest extends TestCase
         $plan = Seasons::instalments($dates, 1000, Carbon::parse('2027-03-29'));
 
         $this->assertSame([
-            ['date' => '2027-03-29', 'pence' => 1000], // Sunday night -> Monday
-            ['date' => '2027-03-30', 'pence' => 1000],
+            ['date' => '2027-03-30', 'pence' => 2000], // Sunday night -> Easter Monday (bank holiday) -> Tuesday, with Tuesday's night
             ['date' => '2027-04-01', 'pence' => 1000],
             ['date' => '2027-04-05', 'pence' => 2000], // Saturday night + Monday night
         ], $plan);
@@ -199,8 +198,8 @@ class SeasonScheduleTest extends TestCase
             return $s['total_amount'] === 5000
                 && $s['currency'] === 'GBP'
                 && $s['links']['mandate'] === 'MD1'
-                && array_column($s['instalments'], 'charge_date') === ['2027-03-29', '2027-03-30', '2027-04-01', '2027-04-05']
-                && array_column($s['instalments'], 'amount') === [1000, 1000, 1000, 2000];
+                && array_column($s['instalments'], 'charge_date') === ['2027-03-30', '2027-04-01', '2027-04-05']
+                && array_column($s['instalments'], 'amount') === [2000, 1000, 2000];
         });
         Http::assertNotSent(fn (HttpRequest $r) => str_ends_with($r->url(), '/subscriptions'));
 
@@ -209,6 +208,26 @@ class SeasonScheduleTest extends TestCase
                 && str_contains($m->items[0]['schedule_note'] ?? '', '5 nights (Ramadan odd nights)')
                 && str_contains($m->render(), 'nothing is taken after the last night');
         });
+    }
+
+    public function test_bank_holidays_are_skipped_like_weekends(): void
+    {
+        // Fri 1 Jan 2027 is a bank holiday; Sat/Sun follow, so Thu 31 Dec is the last day before Mon 4 Jan.
+        $dates = [Carbon::parse('2026-12-31'), Carbon::parse('2027-01-01'), Carbon::parse('2027-01-02'), Carbon::parse('2027-01-04')];
+
+        $plan = Seasons::instalments($dates, 100, Carbon::parse('2026-12-30'));
+
+        $this->assertSame([['date' => '2026-12-31', 'pence' => 100], ['date' => '2027-01-04', 'pence' => 300]], $plan);
+    }
+
+    public function test_the_plan_note_says_what_is_really_collected_and_when(): void
+    {
+        $plan = [['date' => '2026-12-30', 'pence' => 1010], ['date' => '2026-12-31', 'pence' => 101], ['date' => '2027-01-19', 'pence' => 101]];
+        $note = Seasons::paymentPlanNote($plan, 101);
+
+        $this->assertStringContainsString('3 payments, one on each working day', $note);
+        $this->assertStringContainsString('£10.10 on 30 Dec', $note);
+        $this->assertStringContainsString('Last payment 19 Jan 2027', $note);
     }
 
     public function test_the_fee_is_added_to_every_night(): void
