@@ -16,7 +16,7 @@
 
     // Donation Details card — one source for the target figures, so the copy,
     // the stat tiles and the preset amounts can never drift apart.
-    $limbCost = 1200;   // one complete limb, including fitting + rehabilitation
+    $limbCost = 1600;   // one complete limb, including fitting + rehabilitation
     $limbCount = 10;    // limbs the appeal aims to fund
     $limbGoal = $limbCost * $limbCount;
 
@@ -155,12 +155,11 @@
                         </form>
                     </div>
 
-                    {{-- Right: image --}}
-                    <div class="relative min-h-[280px] overflow-hidden lg:min-h-full">
-                        <img src="{{ asset('images/nf-web-verticle-6.jpg') }}" alt="A prosthetic limb being fitted"
-                             class="absolute inset-0 h-full w-full object-cover transition-transform duration-[1.4s] ease-out hover:scale-105">
-                        {{-- Blends the photo into the navy card on the left edge. --}}
-                        <span class="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy/60 to-transparent lg:bg-gradient-to-r lg:from-navy lg:via-navy/25 lg:to-transparent" aria-hidden="true"></span>
+                    {{-- Right: the "Help Amjad walk again" appeal banner --}}
+                    <div class="flex items-center justify-center bg-navy-dark/40">
+                        <img src="{{ asset('images/amjad-prosthetic-leg.jpg') }}"
+                             alt="Help Amjad walk again. {{ money($limbCost, 0) }} funds a prosthetic leg. Scan to donate."
+                             class="block h-auto w-full max-w-md lg:max-w-none" loading="lazy">
                     </div>
                 </div>
             </div>
