@@ -376,6 +376,8 @@ class CrmRecordTest extends TestCase
 
         $this->assertSame(0.28, $p['items'][0]['meta']['charges']);
         $this->assertSame(0.14, $p['items'][1]['meta']['charges']);
+        $this->assertSame(0.28, $p['items'][0]['meta']['feeAmount']);
+        $this->assertSame(0.14, $p['items'][1]['meta']['feeAmount']);
         $this->assertTrue($p['items'][0]['meta']['feeCovered']);
         $this->assertEqualsWithDelta(0.42, array_sum(array_column(array_column($p['items'], 'meta'), 'charges')), 0.0001);
     }
@@ -385,6 +387,7 @@ class CrmRecordTest extends TestCase
         $p = $this->payload();
 
         $this->assertSame(0.0, $p['items'][0]['meta']['charges']);
+        $this->assertSame(0.0, $p['items'][0]['meta']['feeAmount']);
         $this->assertFalse($p['items'][0]['meta']['feeCovered']);
     }
 }

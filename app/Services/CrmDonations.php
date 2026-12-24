@@ -172,6 +172,7 @@ class CrmDonations
                     'paymentId' => $paymentId,
                     // The transaction fee the donor chose to pay on top (this line's share), so the CRM can show the charges.
                     'charges' => $shares[$n],
+                    'feeAmount' => $shares[$n], // same value, the name the CRM also reads
                     'feeCovered' => $charges > 0,
                 ],
             ];
