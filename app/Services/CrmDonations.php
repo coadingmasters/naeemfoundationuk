@@ -150,9 +150,10 @@ class CrmDonations
      *
      * @throws CrmException
      */
-    public function buildPayload(array $donor, array $items, string $reference, string $country, string $currency, string $paymentId, ?CarbonInterface $paidAt = null): array
+    public function buildPayload(array $donor, array $items, string $reference, string $country, string $currency, string $paymentId, ?CarbonInterface $paidAt = null, float $charges = 0.0): array
     {
         $lines = array_values($this->mergeLines($items, $currency));
+        $shares = $this->chargeShares($lines, $charges);
         $recurring = count(array_filter($lines, fn ($l) => $l['frequency'] !== 'OneTime'));
 
         $rows = [];
@@ -165,7 +166,14 @@ class CrmDonations
                 'donationType' => $line['donationType'],
                 'paymentMethod' => self::PAYMENT_METHOD,
                 'frequency' => $line['frequency'],
-                'meta' => ['source' => 'website', 'donationReference' => $reference, 'paymentId' => $paymentId],
+                'meta' => [
+                    'source' => 'website',
+                    'donationReference' => $reference,
+                    'paymentId' => $paymentId,
+                    // The transaction fee the donor chose to pay on top (this line's share), so the CRM can show the charges.
+                    'charges' => $shares[$n],
+                    'feeCovered' => $charges > 0,
+                ],
             ];
 
             if ($line['frequency'] !== 'OneTime') {
@@ -185,6 +193,33 @@ class CrmDonations
             'donor' => $this->donorBlock($donor, $country),
             'items' => $rows,
         ];
+    }
+
+    /**
+     * Split the transaction fee over the lines in proportion to their amounts (the shares add up to the fee exactly).
+     *
+     * @param  array<int, array{amount: float}>  $lines
+     * @return array<int, float>
+     */
+    private function chargeShares(array $lines, float $charges): array
+    {
+        $charges = round(max(0, $charges), 2);
+        $total = array_sum(array_column($lines, 'amount'));
+        $shares = array_fill(0, count($lines), 0.0);
+
+        if ($charges <= 0 || $total <= 0) {
+            return $shares;
+        }
+
+        $left = $charges;
+        $last = count($lines) - 1;
+
+        foreach ($lines as $n => $line) {
+            $shares[$n] = $n === $last ? round($left, 2) : round($charges * $line['amount'] / $total, 2);
+            $left -= $shares[$n];
+        }
+
+        return $shares;
     }
 
     /**

@@ -66,6 +66,7 @@ class RecordDonationsInCrm extends Command
                         $currency,
                         (string) ($d->payment_id ?: $d->subscription_id),
                         $d->paid_at,
+                        (float) $d->fee,
                     );
                     $crm->recordPaid($currency, $payload);
                     CrmDonations::saveRecordState($d->reference, ['recorded_at' => now()->toDateTimeString(), 'record_error' => null]);

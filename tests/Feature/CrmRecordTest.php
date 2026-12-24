@@ -363,4 +363,28 @@ class CrmRecordTest extends TestCase
         $this->assertCount(count($uk), array_unique($uk), 'duplicate uk');
         $this->assertSame(count($uk), count(array_intersect(array_keys($map), $uk)), 'every UK campaign needs a Canada id');
     }
+
+    public function test_the_transaction_fee_the_donor_paid_is_sent_in_meta_split_over_the_lines(): void
+    {
+        $donor = ['first_name' => 'Jane', 'last_name' => 'Doe', 'email' => 'jane@example.com'];
+        $items = [
+            ['cause' => 'Zakat', 'amount' => 20, 'qty' => 1, 'frequency' => 'one-off'],
+            ['cause' => 'Sadaqah', 'amount' => 10, 'qty' => 1, 'frequency' => 'one-off'],
+        ];
+
+        $p = (new CrmDonations)->buildPayload($donor, $items, 'NF-F1', 'United Kingdom', 'GBP', 'PAY1', null, 0.42);
+
+        $this->assertSame(0.28, $p['items'][0]['meta']['charges']);
+        $this->assertSame(0.14, $p['items'][1]['meta']['charges']);
+        $this->assertTrue($p['items'][0]['meta']['feeCovered']);
+        $this->assertEqualsWithDelta(0.42, array_sum(array_column(array_column($p['items'], 'meta'), 'charges')), 0.0001);
+    }
+
+    public function test_no_fee_means_zero_charges_in_meta(): void
+    {
+        $p = $this->payload();
+
+        $this->assertSame(0.0, $p['items'][0]['meta']['charges']);
+        $this->assertFalse($p['items'][0]['meta']['feeCovered']);
+    }
 }

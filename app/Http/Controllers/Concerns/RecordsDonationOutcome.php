@@ -68,6 +68,8 @@ trait RecordsDonationOutcome
                 (string) Country::get('name', 'United Kingdom'),
                 $currency,
                 $paymentId,
+                null,
+                (float) ($summary['fee'] ?? 0),
             );
             $crm->recordPaid($currency, $payload);
 
