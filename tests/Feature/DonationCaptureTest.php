@@ -105,4 +105,23 @@ class DonationCaptureTest extends TestCase
             ->postJson(route('paypal.donation.capture'), ['order_id' => 'ORDER-Z'])
             ->assertStatus(422);
     }
+
+    public function test_the_thank_you_page_takes_the_donor_back_to_the_homepage(): void
+    {
+        $this->withSession(['donation_completed' => ['reference' => 'NF-DONE0001', 'total' => 5.0]])
+            ->get(route('donate.thank-you'))
+            ->assertOk()
+            ->assertSee('Back to homepage')
+            ->assertSee('data-home-countdown', false)
+            ->assertSee('Stay on this page');
+    }
+
+    public function test_no_automatic_return_when_a_regular_gift_needs_attention(): void
+    {
+        $this->withSession(['donation_completed' => ['reference' => 'NF-DONE0002', 'total' => 5.0, 'incomplete' => 1]])
+            ->get(route('donate.thank-you'))
+            ->assertOk()
+            ->assertSee('Back to homepage')
+            ->assertDontSee('data-home-countdown', false);
+    }
 }

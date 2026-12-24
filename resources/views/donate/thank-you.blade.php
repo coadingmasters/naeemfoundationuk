@@ -137,9 +137,54 @@
                             A receipt has been emailed to you. Please keep it for your records.
                         @endif
                     </p>
+
+                    {{-- Back to the homepage: a button, plus an automatic return after a few seconds
+                         (not when something needs the donor's attention, and they can cancel it). --}}
+                    @php $autoHome = ($incomplete ?? 0) === 0; @endphp
+                    <div class="mt-7 flex flex-col items-center gap-3">
+                        <a href="{{ route('home') }}" class="btn-brand w-full max-w-xs justify-center px-7 py-3 sm:w-auto">
+                            Back to homepage
+                        </a>
+                        @if ($autoHome)
+                            <p class="text-xs text-gray-500" data-home-countdown hidden>
+                                Taking you back to the homepage in <span class="font-bold text-navy-dark" data-home-seconds>4</span>s &middot;
+                                <button type="button" class="font-semibold text-brand underline underline-offset-2" data-home-stay>Stay on this page</button>
+                            </p>
+                        @endif
+                    </div>
                 </div>
             </div>
         </div>
     </section>
+
+    @if ($autoHome)
+        @push('scripts')
+        <script>
+            (function () {
+                const note = document.querySelector('[data-home-countdown]');
+                const secs = document.querySelector('[data-home-seconds]');
+                const stay = document.querySelector('[data-home-stay]');
+                if (!note || !secs) return;
+
+                let left = 4;
+                note.hidden = false;
+
+                const timer = setInterval(() => {
+                    left -= 1;
+                    secs.textContent = Math.max(left, 0);
+                    if (left <= 0) {
+                        clearInterval(timer);
+                        window.location.href = @json(route('home'));
+                    }
+                }, 1000);
+
+                stay?.addEventListener('click', () => {
+                    clearInterval(timer);
+                    note.hidden = true;
+                });
+            })();
+        </script>
+        @endpush
+    @endif
 
 @endsection
